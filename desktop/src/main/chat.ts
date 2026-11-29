@@ -473,6 +473,11 @@ export async function chat(options: ChatOptions): Promise<ChatResult> {
   const transcriptBlock = hasTranscript
     ? `视频字幕（仅在用户问题与视频/字幕相关时使用；无关问题忽略它，不要主动总结视频）：\n<video_transcript>\n${transcript}\n</video_transcript>`
     : '';
+  // 总结等任务会传入自己的 systemPrompt，此时 mainSystem（含字幕）不生效，
+  // 必须单独把字幕带上，否则模型只看到标题和简介。
+  const transcriptData = hasTranscript
+    ? `视频字幕（以下为完整字幕，按时间顺序）：\n<video_transcript>\n${transcript}\n</video_transcript>`
+    : '';
   const deepThinkNote =
     deepThink && !deepThinkReasoner
       ? '回答前先充分思考；只输出最终答案，不要把思考过程写进正文。'
@@ -514,7 +519,9 @@ export async function chat(options: ChatOptions): Promise<ChatResult> {
     options.surface === 'pet'
       ? petSystem
       : options.systemPrompt?.trim()
-        ? [options.systemPrompt.trim(), webToolSystem, citationSystem].filter(Boolean).join('\n\n')
+        ? [options.systemPrompt.trim(), transcriptData, webToolSystem, citationSystem]
+            .filter(Boolean)
+            .join('\n\n')
         : mainSystem;
 
   const historyLimit = settings.ai.contextAutoCompress === false ? MAX_HISTORY : 200;
