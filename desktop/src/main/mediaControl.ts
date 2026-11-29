@@ -915,6 +915,51 @@ export const BILIBILI_SMOOTH_SCRIPT = `(() => {
 /** B 站画中画按钮：Electron 的 Document PiP 窗口会被立即关闭，改走原生 <video> PiP。 */
 export const BILIBILI_PIP_SCRIPT = `(() => {
   if (!/(^|[.])bilibili[.]com$/i.test(location.hostname)) return;
+  const videoOf = () => document.querySelector('video');
+  const syncMeta = () => {
+    const video = videoOf();
+    if (!video) return;
+    const title = document.title.replace(/[_|]哔哩哔哩.*$/, '').trim();
+    const artist = (document.querySelector('.up-name, .up-info--name')?.textContent || '').trim();
+    const cover = document.querySelector('meta[property="og:image"]')?.content || '';
+    try {
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title,
+          artist: artist || '哔哩哔哩',
+          album: '拾字',
+          artwork: cover ? [{ src: cover, sizes: '512x512' }] : []
+        });
+      }
+    } catch {}
+  };
+  const seek = (delta) => {
+    const video = videoOf();
+    if (!video) return;
+    const max = Number.isFinite(video.duration) ? video.duration : video.currentTime;
+    video.currentTime = Math.max(0, Math.min(max, video.currentTime + delta));
+  };
+  const bind = () => {
+    const video = videoOf();
+    if (!video) return;
+    try {
+      if (!('mediaSession' in navigator)) return;
+      navigator.mediaSession.setActionHandler('play', () => void video.play().catch(() => undefined));
+      navigator.mediaSession.setActionHandler('pause', () => video.pause());
+      navigator.mediaSession.setActionHandler('seekbackward', () => seek(-10));
+      navigator.mediaSession.setActionHandler('seekforward', () => seek(10));
+      navigator.mediaSession.setActionHandler('seekto', (details) => {
+        if (typeof details.seekTime === 'number') video.currentTime = details.seekTime;
+      });
+      navigator.mediaSession.setActionHandler('nexttrack', () => seek(60));
+      navigator.mediaSession.setActionHandler('previoustrack', () => seek(-60));
+    } catch {}
+  };
+  syncMeta();
+  bind();
+  document.addEventListener('loadedmetadata', () => { syncMeta(); bind(); }, true);
+  document.addEventListener('play', () => { syncMeta(); bind(); }, true);
+  // 画中画按钮仍走原生 PiP。
   const findButton = (event) => {
     const path = event.composedPath ? event.composedPath() : [];
     for (const node of path) {
@@ -928,7 +973,7 @@ export const BILIBILI_PIP_SCRIPT = `(() => {
     if (!button) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    const video = document.querySelector('video');
+    const video = videoOf();
     if (!video) return;
     if (document.pictureInPictureElement) {
       document.exitPictureInPicture().catch(() => undefined);
