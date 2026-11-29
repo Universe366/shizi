@@ -846,7 +846,12 @@ export class TabManager {
           overrideBrowserWindowOptions: {
             width: 480,
             height: 300,
+            frame: false,
+            resizable: true,
             alwaysOnTop: true,
+            skipTaskbar: true,
+            hasShadow: true,
+            backgroundColor: '#000000',
             autoHideMenuBar: true,
             webPreferences: {
               session: session.defaultSession,
@@ -897,6 +902,32 @@ export class TabManager {
           )
           .catch(() => undefined);
       child.webContents.on('did-finish-load', () => {
+        // 无边框 PiP 的拖拽条与关闭按钮。
+        void child.webContents
+          .executeJavaScript(
+            `(() => {
+              if (document.getElementById('shizi-pip-bar')) return;
+              const bar = document.createElement('div');
+              bar.id = 'shizi-pip-bar';
+              bar.style.cssText =
+                'position:fixed;top:0;left:0;right:0;height:22px;z-index:2147483647;' +
+                'background:linear-gradient(rgba(0,0,0,.75),rgba(0,0,0,0));' +
+                '-webkit-app-region:drag;';
+              const close = document.createElement('button');
+              close.textContent = '×';
+              close.title = '关闭';
+              close.style.cssText =
+                'position:absolute;top:2px;right:6px;width:20px;height:18px;border:0;' +
+                'border-radius:4px;background:rgba(255,255,255,.16);color:#fff;' +
+                'font-size:14px;line-height:18px;cursor:pointer;-webkit-app-region:no-drag;';
+              close.onclick = () => window.close();
+              bar.appendChild(close);
+              document.body.appendChild(bar);
+              document.body.style.paddingTop = '22px';
+              document.body.style.boxSizing = 'border-box';
+            })()`
+          )
+          .catch(() => undefined);
         // 页面按桌面宽度布局，缩小整页让小窗里能看到完整播放器与原生控件。
         try {
           const [width] = child.getContentSize();
