@@ -930,21 +930,10 @@ export const BILIBILI_PIP_SCRIPT = `(() => {
     event.stopImmediatePropagation();
     const video = document.querySelector('video');
     if (!video) return;
-    // Electron 不支持 Document PiP；原生 PiP 控件又太简略。
-    // 改为打开一个独立小窗，加载同一页面并只保留播放器区域。
-    const seconds = Math.max(0, Math.floor(video.currentTime || 0));
-    const target = new URL(location.href);
-    target.searchParams.set('t', String(seconds));
-    const popup = window.open(target.toString(), 'shizi-pip', 'popup=yes,width=480,height=300');
-    if (!popup) {
-      if (document.pictureInPictureElement) {
-        document.exitPictureInPicture().catch(() => undefined);
-      } else {
-        video.requestPictureInPicture().catch(() => undefined);
-      }
+    if (document.pictureInPictureElement) {
+      document.exitPictureInPicture().catch(() => undefined);
     } else {
-      video.pause();
+      video.requestPictureInPicture().catch(() => undefined);
     }
   }, true);
 })();`;
-
