@@ -58,6 +58,15 @@ const ENV_SUSPEND_MS = Number(process.env.BSUB_SUSPEND_MS) || 0;
 
 const DEFAULT_SUSPEND_MS = 5 * 60 * 1000;
 
+/** 小窗播放：只保留播放器，隐藏页头/右侧推荐/评论等。 */
+const PIP_WINDOW_CSS = [
+  'html, body { width:100% !important; min-width:0 !important; overflow:hidden !important; margin:0 !important; }',
+  'header, .bili-header, .right-container, #comment, .recommend-list, .video-toolbar-container, .up-info-container, .video-tag-container, .bpx-player-ending-wrap, .video-info-container, .video-desc-container { display:none !important; }',
+  '.video-container-v1, .left-container, .video-info-container, .video-container { width:100% !important; max-width:100% !important; min-width:0 !important; margin:0 !important; padding:0 !important; }',
+  '.bpx-player-container, #bilibili-player, .bpx-player-video-wrap, .bpx-player-video-area { width:100% !important; max-width:100% !important; height:600px !important; }',
+  'video { width:100% !important; height:100% !important; object-fit:contain !important; }'
+].join(' ');
+
 let mediaSnifferInstalled = false;
 
 /** 只监听、不拦截：onCompleted 没有回调，不会让请求等主进程。 */
@@ -829,7 +838,25 @@ export class TabManager {
       else this.zoomOut();
     });
 
-    wc.setWindowOpenHandler(({ url }) => {
+    wc.setWindowOpenHandler(({ url, features }) => {
+      // B 站画中画小窗：带尺寸的 http 弹窗，开成独立窗口并只保留播放器。
+      if (/^https?:/i.test(url) && /width=/i.test(features || '')) {
+        return {
+          action: 'allow',
+          overrideBrowserWindowOptions: {
+            width: 480,
+            height: 300,
+            alwaysOnTop: true,
+            autoHideMenuBar: true,
+            webPreferences: {
+              session: session.defaultSession,
+              contextIsolation: true,
+              sandbox: true,
+              nodeIntegration: false
+            }
+          }
+        };
+      }
       // 空白弹窗不是导航：画中画（Document PiP）等 API 会先开一个 about:blank 窗口
       // 再由页面填充内容。把它当标签页会得到一个空白页。
       if (!url || url === 'about:blank') {
@@ -852,6 +879,38 @@ export class TabManager {
       }
       void this.create(url);
       return { action: 'deny' };
+    });
+
+    wc.on('did-create-window', (child) => {
+      const inject = () =>
+        child.webContents
+          .executeJavaScript(
+            `(() => {
+              let style = document.getElementById('shizi-pip-css');
+              if (!style) {
+                style = document.createElement('style');
+                style.id = 'shizi-pip-css';
+                document.head.appendChild(style);
+              }
+              style.textContent = ${JSON.stringify(PIP_WINDOW_CSS)};
+            })()`
+          )
+          .catch(() => undefined);
+      child.webContents.on('did-finish-load', () => {
+        // 页面按桌面宽度布局，缩小整页让小窗里能看到完整播放器与原生控件。
+        try {
+          const [width] = child.getContentSize();
+          child.webContents.setZoomFactor(Math.min(0.6, Math.max(0.35, width / 1080)));
+        } catch {
+          child.webContents.setZoomFactor(0.45);
+        }
+        void inject();
+        // B 站是 SPA，首屏后会重建 DOM，稍后再插一次。
+        setTimeout(() => void inject(), 2500);
+        void child.webContents
+          .executeJavaScript("document.querySelector('video')?.play().catch(() => undefined)")
+          .catch(() => undefined);
+      });
     });
 
     wc.on('found-in-page', (_event, result) => {
