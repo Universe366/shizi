@@ -728,6 +728,10 @@ export interface BsubApi {
   onPetDockOffset(cb: (offset: { x: number; y: number }) => void): () => void;
   companionRestoreMain(): Promise<import('./types').Result<boolean>>;
   onCompanionWebState(cb: (state: { url: string; title: string; loading: boolean }) => void): () => void;
+  companionSetAlwaysOnTop(enabled: boolean): Promise<import('./types').Result<boolean>>;
+  companionGetAlwaysOnTop(): Promise<import('./types').Result<boolean>>;
+  companionWebZoom(action: 'in' | 'out' | 'reset'): Promise<import('./types').Result<number>>;
+  companionWebZoomGet(): Promise<import('./types').Result<number>>;
   companionWebBack(): Promise<import('./types').Result<boolean>>;
   companionWebForward(): Promise<import('./types').Result<boolean>>;
   companionWebReload(): Promise<import('./types').Result<boolean>>;

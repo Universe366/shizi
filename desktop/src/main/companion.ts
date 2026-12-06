@@ -1,5 +1,6 @@
 import { BrowserWindow, WebContentsView, screen, session, type WebContents } from 'electron';
 import { loadSettings, saveSettings } from './settings';
+import { applyPageDarkMode } from './pageTheme';
 import path from 'node:path';
 
 let companion: BrowserWindow | null = null;
@@ -41,6 +42,9 @@ function ensureWebView(win: BrowserWindow): WebContentsView {
     webView.webContents.on('did-start-loading', sync);
     webView.webContents.on('did-stop-loading', sync);
     webView.webContents.on('page-title-updated', sync);
+    webView.webContents.on('did-finish-load', () => {
+      if (webView && !webView.webContents.isDestroyed()) void applyPageDarkMode(webView.webContents);
+    });
   }
   return webView;
 }
@@ -62,6 +66,32 @@ export function companionWebNavigate(action: 'back' | 'forward' | 'reload' | 'cl
   if (action === 'reload') wc.reload();
   else if (action === 'back' && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
   else if (action === 'forward' && wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward();
+}
+
+export function setCompanionAlwaysOnTop(enabled: boolean): boolean {
+  const win = getCompanionWindow();
+  if (!win) return false;
+  win.setAlwaysOnTop(enabled, 'floating');
+  return win.isAlwaysOnTop();
+}
+
+export function companionAlwaysOnTop(): boolean {
+  return Boolean(getCompanionWindow()?.isAlwaysOnTop());
+}
+
+export function companionWebZoom(action: 'in' | 'out' | 'reset'): number {
+  const wc = webView?.webContents;
+  if (!wc || wc.isDestroyed()) return 1;
+  let zoom = wc.getZoomFactor();
+  if (action === 'reset') zoom = 1;
+  else zoom = Math.min(2, Math.max(0.5, Math.round((zoom + (action === 'in' ? 0.1 : -0.1)) * 10) / 10));
+  wc.setZoomFactor(zoom);
+  return zoom;
+}
+
+export function companionWebZoomFactor(): number {
+  const wc = webView?.webContents;
+  return wc && !wc.isDestroyed() ? wc.getZoomFactor() : 1;
 }
 
 export function companionWebClose(): void {

@@ -901,6 +901,14 @@ const api: BsubApi = {
   companionRestoreMain: () => ipcRenderer.invoke('companion:restore-main') as Promise<Result<boolean>>,
   onCompanionWebState: (cb: (state: { url: string; title: string; loading: boolean }) => void) =>
     on<{ url: string; title: string; loading: boolean }>('companion:web-state', cb),
+  companionSetAlwaysOnTop: (enabled: boolean) =>
+    ipcRenderer.invoke('companion:set-always-on-top', enabled) as Promise<Result<boolean>>,
+  companionGetAlwaysOnTop: () =>
+    ipcRenderer.invoke('companion:get-always-on-top') as Promise<Result<boolean>>,
+  companionWebZoom: (action: 'in' | 'out' | 'reset') =>
+    ipcRenderer.invoke('companion:web-zoom', action) as Promise<Result<number>>,
+  companionWebZoomGet: () =>
+    ipcRenderer.invoke('companion:web-zoom-get') as Promise<Result<number>>,
   companionWebBack: () =>
     ipcRenderer.invoke('companion:web-back') as Promise<Result<boolean>>,
   companionWebForward: () =>

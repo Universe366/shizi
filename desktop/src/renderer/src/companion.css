@@ -48,6 +48,21 @@ html, body, #root { margin: 0; height: 100%; background: #0f1115; overflow: hidd
 .companion-address input:focus { border-color: #3568e8; }
 .companion-address button { height: 34px; min-width: 30px; padding: 0 6px; border: 1px solid rgba(255,255,255,.08); background: #191d26; color: #aab2c4; border-radius: 10px; cursor: pointer; font: inherit; padding: 0 10px; }
 .companion-address button:hover { color: #fff; border-color: #3568e8; }
+.companion-action.is-active { background: #243457; color: #cfe0ff; }
+.companion-tools { flex-wrap: wrap; }
+.companion-send-row { display: flex; align-items: center; gap: 8px; align-self: stretch; }
+.companion-send-row .chat-model-picker { flex: 1; min-width: 0; }
+.companion-send-row .chat-model-picker > button { width: 100%; justify-content: space-between; }
+.companion-send-row > button { flex: none; }
+.companion-history-inline { flex: 1; max-height: none; }
+.companion-history-inline .chat-history-panel { max-height: none; flex: 1; }
+.companion-chat:has(.companion-history-inline) .companion-lines,
+.companion-chat:has(.companion-history-inline) .companion-input { display: none; }
+.companion-history-head button { font-size: 12px; }
+.companion-zoom { display: inline-flex; gap: 2px; margin-left: auto; }
+.companion-zoom button { min-width: 26px; padding: 2px 6px; }
+.companion-start { gap: 12px; padding-top: 6px; }
+.companion-start-title { font-size: 13px; color: #c9cfdd; }
 .companion-engines { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #7c8498; flex-wrap: wrap; }
 .companion-engines button { border: 1px solid rgba(255,255,255,.08); background: #191d26; color: #aab2c4; border-radius: 999px; padding: 2px 10px; font: inherit; font-size: 12px; cursor: pointer; }
 .companion-engines button:hover { border-color: #3568e8; color: #fff; }

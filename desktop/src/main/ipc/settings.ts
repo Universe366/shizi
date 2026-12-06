@@ -80,7 +80,6 @@ import {
   resetPetPosition,
   resizeBubble,
   setPetAlwaysOnTop,
-  setPetEnabled,
   setPetLayout
 } from '../petWindow';
 import type { PetLayoutMode } from '../petGeometry';
@@ -133,7 +132,6 @@ export function registerSettingsIpc(ctx: IpcContext): void {
       ctx.send('settings:changed', settingsSnapshot());
     }
     // 截图/取词流程仍需要一个承载窗口；桌宠不再随启动或快捷键出现。
-    setPetEnabled(next);
   });
   ipcMain.handle('pet:shortcut-status', () => petShortcutStatus());
   ipcMain.handle('pet:shortcuts-status', () => petShortcutsStatus());
@@ -302,7 +300,6 @@ export function registerSettingsIpc(ctx: IpcContext): void {
         applyDictation(saved);
         applyQuickAsk(saved);
         applyPetSettings();
-        setPetEnabled(saved.general.petEnabled === true);
         await restartBridge(ctx.win);
         const snapshot = settingsSnapshot();
         ctx.send('settings:changed', snapshot);

@@ -3,6 +3,10 @@ import type { Result } from '../../shared/types';
 import { loadSettings } from '../settings';
 import {
   closeCompanionWindow,
+  companionAlwaysOnTop,
+  companionWebZoom,
+  companionWebZoomFactor,
+  setCompanionAlwaysOnTop,
   companionWebClose,
   companionWebNavigate,
   companionWebOpen,
@@ -73,6 +77,15 @@ export function registerCompanionIpc(): void {
     companionWebNavigate('reload');
     return ok(true);
   });
+  ipcMain.handle('companion:set-always-on-top', (_event, enabled: boolean) => {
+    return ok(setCompanionAlwaysOnTop(enabled === true));
+  });
+  ipcMain.handle('companion:get-always-on-top', () => ok(companionAlwaysOnTop()));
+  ipcMain.handle('companion:web-zoom', (_event, action: 'in' | 'out' | 'reset') => {
+    return ok(companionWebZoom(action));
+  });
+  ipcMain.handle('companion:web-zoom-get', () => ok(companionWebZoomFactor()));
+
   ipcMain.handle('companion:close-page', () => {
     companionWebClose();
     return ok(true);

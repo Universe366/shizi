@@ -33,6 +33,8 @@ export function CompanionWindow() {
   const [address, setAddress] = useState('');
   const [webTitle, setWebTitle] = useState('');
   const [webLoading, setWebLoading] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const [zoom, setZoom] = useState(1);
   const [images, setImages] = useState<string[]>([]);
   const [webOn, setWebOn] = useState(false);
   const [platforms, setPlatforms] = useState<AiPlatform[]>([]);
@@ -103,6 +105,12 @@ export function CompanionWindow() {
       setError(event.error);
     });
     return () => { offDelta(); offDone(); offError(); };
+  }, []);
+
+  useEffect(() => {
+    void window.bsub.companionGetAlwaysOnTop?.().then((result) => {
+      if (result?.ok) setPinned(result.data);
+    });
   }, []);
 
   useEffect(
@@ -277,16 +285,29 @@ export function CompanionWindow() {
           <button className={tab === 'chat' ? 'is-active' : ''} onClick={() => { void window.bsub.companionClosePage?.(); setTab('chat'); }}>对话</button>
           <button className={tab === 'web' ? 'is-active' : ''} onClick={() => setTab('web')}>网页</button>
         </div>
+        <button
+          className={`companion-action${pinned ? ' is-active' : ''}`}
+          title={pinned ? '取消置顶' : '窗口置顶'}
+          onClick={() => {
+            void window.bsub.companionSetAlwaysOnTop?.(!pinned).then((result) => {
+              if (result?.ok) setPinned(result.data);
+            });
+          }}
+        >
+          📌
+        </button>
         <button className="companion-action" title="展开主窗口" onClick={() => void window.bsub.companionRestoreMain?.()}>展开</button>
         <button className="companion-close" title="关闭" onClick={() => void window.bsub.companionClose?.()}>×</button>
       </header>
       {tab === 'chat' ? (
         <div className="companion-chat">
           {historyOpen ? (
-        <div className="companion-history-inline">
+            <>
+            <div className="companion-history-backdrop" onClick={() => setHistoryOpen(false)} />
+            <div className="companion-history-popover">
           <div className="companion-history-head">
             <span>历史对话</span>
-            <button type="button" onClick={() => setHistoryOpen(false)}>×</button>
+            <button type="button" onClick={() => setHistoryOpen(false)}>← 返回</button>
           </div>
           <ChatHistoryPanel
             conversations={convs}
@@ -309,7 +330,8 @@ export function CompanionWindow() {
             onExport={(id) => void exportConversation(id)}
             onRemove={(id) => void removeConversation(id)}
           />
-        </div>
+            </div>
+            </>
           ) : null}
           <div className="companion-lines" ref={listRef}>
             {lines.length === 0 && !stream ? (
@@ -373,6 +395,19 @@ export function CompanionWindow() {
             <div className="companion-tools">
               <button type="button" title="历史对话" aria-label="历史对话" onClick={() => setHistoryOpen((value) => !value)}>🕘</button>
               <button type="button" title="新对话" aria-label="新对话" onClick={() => void newChat()}>＋</button>
+              <button
+                type="button"
+                title="截图并添加"
+                aria-label="截图并添加"
+                onClick={async () => {
+                  const shot = await window.bsub.captureRegion?.();
+                  if (shot?.dataUrl) {
+                    setImages((items) => [...items, shot.dataUrl].slice(0, 3));
+                  }
+                }}
+              >
+                📷
+              </button>
               <input
                 ref={fileRef}
                 type="file"
@@ -396,6 +431,28 @@ export function CompanionWindow() {
               <button type="button" title="联网搜索" aria-label="联网搜索" className={webOn ? 'is-active' : ''} onClick={() => setWebOn((value) => !value)}>
                 🌐
               </button>
+
+            </div>
+            {images.length ? (
+              <div className="companion-previews">
+                {images.map((src, index) => (
+                  <div key={index} className="companion-preview">
+                    <img src={src} alt="" />
+                    <button type="button" onClick={() => setImages((items) => items.filter((_, i) => i !== index))}>×</button>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            <textarea
+              ref={inputRef}
+              value={input}
+              placeholder="随手问一句…"
+              onChange={(event) => setInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send(); }
+              }}
+            />
+            <div className="companion-send-row">
               <ChatModelPicker
                 platforms={platforms}
                 defaultModel={defaultModel}
@@ -432,26 +489,6 @@ export function CompanionWindow() {
                   })();
                 }}
               />
-            </div>
-            {images.length ? (
-              <div className="companion-previews">
-                {images.map((src, index) => (
-                  <div key={index} className="companion-preview">
-                    <img src={src} alt="" />
-                    <button type="button" onClick={() => setImages((items) => items.filter((_, i) => i !== index))}>×</button>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-            <textarea
-              ref={inputRef}
-              value={input}
-              placeholder="随手问一句…"
-              onChange={(event) => setInput(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send(); }
-              }}
-            />
             {busy ? (
               <button
                 className="companion-stop"
@@ -467,6 +504,7 @@ export function CompanionWindow() {
             ) : (
               <button onClick={() => void send()} disabled={!input.trim()}>发送</button>
             )}
+            </div>
           </div>
         </div>
       ) : (
@@ -527,6 +565,39 @@ export function CompanionWindow() {
                 {label}
               </button>
             ))}
+            <span className="companion-zoom">
+              <button
+                type="button"
+                onClick={() => {
+                  void window.bsub.companionWebZoom?.('out').then((r) => {
+                    if (r?.ok) setZoom(r.data);
+                  });
+                }}
+              >
+                −
+              </button>
+              <button
+                type="button"
+                title="重置缩放"
+                onClick={() => {
+                  void window.bsub.companionWebZoom?.('reset').then((r) => {
+                    if (r?.ok) setZoom(r.data);
+                  });
+                }}
+              >
+                {Math.round(zoom * 100)}%
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void window.bsub.companionWebZoom?.('in').then((r) => {
+                    if (r?.ok) setZoom(r.data);
+                  });
+                }}
+              >
+                ＋
+              </button>
+            </span>
             {webLoading ? <span className="companion-loading">加载中…</span> : null}
             {webTitle ? <span className="companion-web-title">{webTitle}</span> : null}
           </div>

@@ -126,7 +126,6 @@ async function waitForWindowTarget(kind, timeoutMs = 15000) {
   throw new Error(`等待 window=${kind} 窗口超时`);
 }
 
-const waitForPetTarget = () => waitForWindowTarget('pet');
 
 async function connectTarget(target) {
   const socket = new WebSocket(target.webSocketDebuggerUrl);
@@ -908,23 +907,9 @@ try {
   // 13. 桌宠窗口：设置里启用后应出现独立窗口，并能按内容伸缩
   // 13. 框选截图：覆盖窗拖出区域后选「对话」，应回传裁剪图
   await step('框选截图', async () => {
-    await run(
-      ws,
-      `
-      const snap = await window.bsub.getSettings();
-      const next = snap.data.settings;
-      next.general.petEnabled = true;
-      next.general.petSize = 120;
-      await window.bsub.saveSettings(next);
-      return JSON.stringify({ ok: true });
-      `
-    );
-    const petTarget = await waitForPetTarget();
-    const pet = await connectTarget(petTarget);
-
     // 不 await：截图会一直挂起，直到覆盖窗回传结果。
     await evaluate(
-      pet,
+      ws,
       `(() => {
         window.__shotResult = undefined;
         window.bsub.captureRegion().then((result) => {
@@ -993,23 +978,12 @@ try {
     const deadline = Date.now() + 8000;
     let result = null;
     while (Date.now() < deadline) {
-      result = JSON.parse((await evaluate(pet, 'JSON.stringify(window.__shotResult ?? null)')) || 'null');
+      result = JSON.parse((await evaluate(ws, 'JSON.stringify(window.__shotResult ?? null)')) || 'null');
       if (result) break;
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
     shot.close();
-    pet.close();
 
-    await run(
-      ws,
-      `
-      const snap = await window.bsub.getSettings();
-      const next = snap.data.settings;
-      next.general.petEnabled = false;
-      await window.bsub.saveSettings(next);
-      return JSON.stringify({ ok: true });
-      `
-    );
     if (!result) throw new Error('框选截图没有回传结果');
     if (result.error) throw new Error(`框选失败：${result.error}`);
     if (result.action !== 'chat') throw new Error(`动作异常：${result.action}`);
@@ -1017,78 +991,6 @@ try {
       throw new Error(`裁剪图异常：${result.prefix}`);
     }
     return `${result.width}x${result.height} ${result.action}`;
-  });
-
-  // 14. 从桌宠里隐藏要落设置（否则重启又冒出来）
-  await step('隐藏落设置', async () => {
-    await run(
-      ws,
-      `
-      const snap = await window.bsub.getSettings();
-      const next = snap.data.settings;
-      next.general.petEnabled = true;
-      await window.bsub.saveSettings(next);
-      return JSON.stringify({ ok: true });
-      `
-    );
-    const petTarget = await waitForPetTarget();
-    const pet = await connectTarget(petTarget);
-    await new Promise((resolve) => setTimeout(resolve, 600));
-
-    // 新增通道：剪贴板 / 前台窗口 / 一键交给主窗口
-    await evaluate(
-      ws,
-      `(async () => {
-        await window.bsub.writeClipboard('冒烟剪贴板');
-        return 'ok';
-      })()`
-    );
-    const pdfPath = path.join(desktop, 'node_modules', 'pdf-parse', 'test', 'data', '01-valid.pdf');
-    const petChannels = JSON.parse(
-      await evaluate(
-        pet,
-        `(async () => {
-          const clip = await window.bsub.readClipboard();
-          const fg = await window.bsub.foregroundWindow();
-          const pdf = await window.bsub.readPetFile(${JSON.stringify(pdfPath)});
-          await window.bsub.handoffChat({ question: '交接问题', answer: '交接回答' });
-          return JSON.stringify({
-            clip,
-            fgOk: fg.ok === true,
-            pdfOk: pdf.ok === true && pdf.data?.kind === 'text' && pdf.data.text.length > 20,
-            pdfError: pdf.ok ? '' : pdf.error
-          });
-        })()`
-      )
-    );
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    const handed = await evaluate(
-      ws,
-      `(async () => {
-        const text = document.body.textContent || '';
-        return text.includes('交接问题') && text.includes('交接回答');
-      })()`
-    );
-    if (petChannels.clip !== '冒烟剪贴板' || !petChannels.fgOk || !petChannels.pdfOk) {
-      throw new Error(`桌宠通道异常：${JSON.stringify(petChannels)}`);
-    }
-    if (!handed) throw new Error('一键交给主窗口没有把对话送过去');
-    console.log('  channels', JSON.stringify({ ...petChannels, handed }));
-
-    // 不能 await：窗口会在 IPC 返回前关闭，invoke 永远不 resolve
-    await evaluate(pet, '(() => { window.bsub.setPetEnabled(false); return "ok"; })()');
-    const deadline = Date.now() + 5000;
-    let enabled = true;
-    while (Date.now() < deadline) {
-      const snap = JSON.parse(
-        await evaluate(ws, '(async () => JSON.stringify(await window.bsub.getSettings()))()')
-      );
-      enabled = snap.data.settings.general.petEnabled;
-      if (!enabled) break;
-      await new Promise((resolve) => setTimeout(resolve, 200));
-    }
-    if (enabled) throw new Error('隐藏后 settings.petEnabled 仍为 true');
-    return 'petEnabled=false';
   });
 
   await step('设置页的起始页按钮', async () => {
