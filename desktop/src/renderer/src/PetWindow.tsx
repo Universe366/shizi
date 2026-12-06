@@ -66,6 +66,14 @@ const SELF_TALK = [
 
 const CLICK_PHRASES = ['摸摸头～', '我在呢！', '有要查的吗？', '别戳啦，会变瘦的'];
 
+const FACE_COLORS: Record<PetTheme, string> = {
+  sakura: '#ffb7c5',
+  mint: '#9fe3c8',
+  sunset: '#ffb27a',
+  midnight: '#8a9cff',
+  graphite: '#9aa0b0'
+};
+
 /** 与主进程 petGeometry.petLayoutForState 保持一致：气泡 > 菜单 > 挂件 > 紧凑。 */
 function layoutForState(open: boolean, widgetOpen: boolean, menuOpen: boolean): PetLayout {
   if (menuOpen) return 'menu';
@@ -230,6 +238,8 @@ export function PetWindow() {
   const [idleTalkOn, setIdleTalkOn] = useState(true);
   const [alwaysOnTop, setAlwaysOnTop] = useState(true);
   const [theme, setTheme] = useState<PetTheme>('sakura');
+  const [docked, setDocked] = useState(false);
+  const [dockOffset, setDockOffset] = useState({ x: 0, y: 0 });
   const [motion, setMotion] = useState(true);
   const [petName, setPetName] = useState('即时助手');
   const [clickAction, setClickAction] = useState<PetClickAction>('chat');
@@ -496,6 +506,13 @@ export function PetWindow() {
       offError();
     };
   }, [speak, speechRate]);
+
+  // 贴边徽标：同一个窗口切换到 40×40 的图标形态。
+  useEffect(() => window.bsub.onPetDock?.((state) => {
+    setDocked(Boolean(state?.enabled));
+    if (state?.offset) setDockOffset(state.offset);
+  }), []);
+  useEffect(() => window.bsub.onPetDockOffset?.((offset) => setDockOffset(offset)), []);
 
   // 全局快捷键（Ctrl+Alt+S）截完的结果
   useEffect(() => window.bsub.onPetShot((result) => shotHandler.current(result)), []);
@@ -1258,6 +1275,87 @@ ${result.data.text}`
     window.addEventListener('mousemove', move);
     window.addEventListener('mouseup', up);
   };
+
+  if (docked) {
+    return (
+      <div
+        id="pet-dock"
+        style={{
+          width: 40,
+          height: 40,
+          display: 'grid',
+          placeItems: 'center',
+          transform: `translate(${dockOffset.x}px, ${dockOffset.y}px)`,
+          userSelect: 'none'
+        }}
+        onMouseEnter={() => window.bsub.petDockEvent?.('hover')}
+        onMouseLeave={() => window.bsub.petDockEvent?.('leave')}
+        onMouseDown={(event) => {
+          event.preventDefault();
+          window.bsub.petDockEvent?.('pointer-down', { x: event.screenX, y: event.screenY });
+        }}
+        onMouseUp={() => window.bsub.petDockEvent?.('pointer-up')}
+      >
+        <div
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: 10,
+            background: 'linear-gradient(145deg,#5b8cff,#3568e8)',
+            display: 'grid',
+            placeItems: 'center',
+            boxShadow: '0 4px 12px rgba(0,0,0,.22)'
+          }}
+        >
+          <div
+            style={{
+              width: 26,
+              height: 26,
+              borderRadius: '50%',
+              background: FACE_COLORS[theme],
+              position: 'relative',
+              boxShadow: 'inset 0 -3px rgba(0,0,0,.08)'
+            }}
+          >
+            <i
+              style={{
+                position: 'absolute',
+                top: 9,
+                left: 6,
+                width: 4,
+                height: 5,
+                borderRadius: '50%',
+                background: '#3a2430'
+              }}
+            />
+            <i
+              style={{
+                position: 'absolute',
+                top: 9,
+                right: 6,
+                width: 4,
+                height: 5,
+                borderRadius: '50%',
+                background: '#3a2430'
+              }}
+            />
+            <i
+              style={{
+                position: 'absolute',
+                bottom: 6,
+                left: '50%',
+                width: 7,
+                height: 4,
+                transform: 'translateX(-50%)',
+                borderBottom: '1.6px solid #3a2430',
+                borderRadius: '0 0 7px 7px'
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

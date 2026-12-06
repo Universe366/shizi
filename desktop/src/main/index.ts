@@ -37,7 +37,14 @@ import { loadBrowserExtensions } from './extensions';
 import { installPluginProtocol, installPluginScheme } from './plugins';
 import { startAgent, stopAgent } from './agent';
 import { checkForUpdates, disposeUpdater, initUpdater } from './updater';
-import { closePetWindow, initPetWindow, openPetWindow } from './petWindow';
+import {
+  hidePetDock,
+  initPetWindow,
+  movePetDock,
+  petDockContents,
+  setPetDockOffset,
+  showPetDock
+} from './petWindow';
 import { applyDataDirOverride, scheduleOldDataCleanup } from './dataDir';
 import { migrateLegacyUserData } from './userDataMigration';
 import { loadSession } from './session';
@@ -197,11 +204,12 @@ function createWindow(): void {
       },
       petTheme: () => String(loadSettings().general.petTheme || 'sakura'),
       onActivate: () => openCompanionWindow(),
-      onDockChange: (docked) => {
-        const settings = loadSettings();
-        if (!settings.general.petEnabled) return;
-        if (docked) closePetWindow();
-        else openPetWindow(false);
+      dockSurface: {
+        show: (x, y, offset) => showPetDock(x, y, offset),
+        hide: () => hidePetDock(),
+        move: (x, y) => movePetDock(x, y),
+        setOffset: (offset) => setPetDockOffset(offset),
+        contents: () => petDockContents()
       }
     });
     setCompanionRestore(() => edgeDock?.restoreToMain());

@@ -1,4 +1,4 @@
-import { BrowserWindow, app, screen } from 'electron';
+import { BrowserWindow, app, screen, type WebContents } from 'electron';
 import path from 'node:path';
 import { loadSettings, saveSettings } from './settings';
 import {
@@ -32,6 +32,9 @@ let suppressed = false;
 let notifiedBelow: boolean | null = null;
 /** 用户「希望」桌宠待的位置（本体坐标），布局伸缩时以它为准。 */
 let desiredBody: Rect | null = null;
+/** 贴边徽标模式：同一个桌宠窗口缩成图标。 */
+let dockMode = false;
+let dockRestore: { body: Rect; layout: PetLayoutMode } | null = null;
 /** 桌宠抢焦点之前是哪个窗口，Esc 收起时还回去。 */
 let lastFocusedWindow: BrowserWindow | null = null;
 let previousWindow: BrowserWindow | null = null;
@@ -65,6 +68,7 @@ function dockAlign(): 'center' | 'left' | 'right' {
 
 /** 停靠后的边缘探出：藏到只剩一条，光标移上去再展开。 */
 function peekTick(): void {
+  if (dockMode) return;
   if (!petWindow || petWindow.isDestroyed() || suppressed) return;
   const settings = loadSettings();
   const dock = settings.general.petDock;
@@ -346,6 +350,8 @@ export function openPetWindow(useStartCorner = false): void {
 }
 
 export function closePetWindow(): void {
+  dockMode = false;
+  dockRestore = null;
   stopDragLoop();
   stopInertia();
   if (peekTimer) {
@@ -355,6 +361,79 @@ export function closePetWindow(): void {
   peekHidden = false;
   if (petWindow && !petWindow.isDestroyed()) petWindow.close();
   petWindow = null;
+}
+
+async function ensurePetWindow(): Promise<BrowserWindow | null> {
+  if (petWindow && !petWindow.isDestroyed()) return petWindow;
+  openPetWindow();
+  const win = petWindow;
+  if (!win) return null;
+  if (win.webContents.isLoading()) {
+    await new Promise<void>((resolve) => {
+      win.webContents.once('did-finish-load', () => resolve());
+    });
+  }
+  return win;
+}
+
+/** 把桌宠窗口收成贴边徽标（同一窗口，不再是独立图标窗口）。 */
+export async function showPetDock(
+  x: number,
+  y: number,
+  offset: { x: number; y: number }
+): Promise<WebContents | null> {
+  const win = await ensurePetWindow();
+  if (!win || win.isDestroyed()) return null;
+  if (!dockMode) {
+    dockMode = true;
+    dockRestore = { body: currentBody(), layout: layoutMode };
+    if (peekTimer) {
+      clearInterval(peekTimer);
+      peekTimer = null;
+    }
+  }
+  win.setBounds({ x: Math.round(x), y: Math.round(y), width: 40, height: 40 });
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.showInactive();
+  const send = () => {
+    if (win.isDestroyed()) return;
+    win.webContents.send('pet:dock', { enabled: true, offset });
+    win.webContents.send('pet:dock-offset', offset);
+  };
+  send();
+  // React 可能还没完成首次订阅；补两次确保切到徽标形态。
+  setTimeout(send, 400);
+  setTimeout(send, 1200);
+  return win.webContents;
+}
+
+export function movePetDock(x: number, y: number): void {
+  if (!petWindow || petWindow.isDestroyed() || !dockMode) return;
+  petWindow.setBounds({ x: Math.round(x), y: Math.round(y), width: 40, height: 40 });
+}
+
+export function setPetDockOffset(offset: { x: number; y: number }): void {
+  if (!petWindow || petWindow.isDestroyed()) return;
+  petWindow.webContents.send('pet:dock-offset', offset);
+}
+
+export function petDockContents(): WebContents | null {
+  return petWindow && !petWindow.isDestroyed() ? petWindow.webContents : null;
+}
+
+/** 离开贴边徽标，恢复桌宠原来的位置与布局。 */
+export function hidePetDock(): void {
+  if (!petWindow || petWindow.isDestroyed()) return;
+  petWindow.webContents.send('pet:dock', { enabled: false, offset: { x: 0, y: 0 } });
+  if (!dockMode) return;
+  dockMode = false;
+  if (dockRestore) {
+    layoutMode = dockRestore.layout;
+    desiredBody = dockRestore.body;
+    dockRestore = null;
+  }
+  applyWindowStyle();
+  if (!loadSettings().general.petEnabled) closePetWindow();
 }
 
 /** 设置里切换开关时调用：创建/销毁窗口；开关值由调用方写设置。 */
@@ -373,6 +452,7 @@ export function initPetWindow(): void {
 
 export function layoutPetWindow(): void {
   if (!petWindow || petWindow.isDestroyed()) return;
+  if (dockMode) return;
   // 展开时窗口可能被屏幕边缘推回（本体暂时让位）；收回时回到用户放下的位置。
   const body =
     layoutMode === 'compact'

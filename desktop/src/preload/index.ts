@@ -894,6 +894,11 @@ const api: BsubApi = {
   openExternal: (url: string) => ipcRenderer.invoke('system:open-external', url) as Promise<void>,
   dockWindow: () => ipcRenderer.invoke('window:dock') as Promise<Result<boolean>>,
   companionClose: () => ipcRenderer.invoke('companion:close') as Promise<Result<boolean>>,
+  petDockEvent: (type: string, payload?: unknown) => ipcRenderer.send('pet:dock-event', type, payload),
+  onPetDock: (cb: (state: { enabled: boolean; offset: { x: number; y: number } }) => void) =>
+    on<{ enabled: boolean; offset: { x: number; y: number } }>('pet:dock', cb),
+  onPetDockOffset: (cb: (offset: { x: number; y: number }) => void) =>
+    on<{ x: number; y: number }>('pet:dock-offset', cb),
   companionRestoreMain: () => ipcRenderer.invoke('companion:restore-main') as Promise<Result<boolean>>,
   companionOpenPage: (pageId: string) =>
     ipcRenderer.invoke('companion:open-page', pageId) as Promise<Result<boolean>>,

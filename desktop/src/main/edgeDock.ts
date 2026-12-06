@@ -14,6 +14,14 @@ export interface EdgeDockOptions {
   onDockChange?: (docked: boolean) => void;
   /** 点击图标时执行（默认恢复主窗口）；用于打开随身窗口。 */
   onActivate?: () => void;
+  /** 外部徽标窗口（桌宠窗口）；提供后不再创建独立图标窗口。 */
+  dockSurface?: {
+    show: (x: number, y: number, offset: IconPosition) => Promise<Electron.WebContents | null>;
+    hide: () => void;
+    move: (x: number, y: number) => void;
+    setOffset: (offset: IconPosition) => void;
+    contents: () => Electron.WebContents | null;
+  };
 }
 
 let active: EdgeDock | null = null;
@@ -65,12 +73,15 @@ export class EdgeDock {
     ipcMain.on('edge-dock:leave', this.handleLeave);
     ipcMain.on('edge-dock:restore', this.handleRestore);
     ipcMain.on('edge-dock:pointer-down', this.handlePointerDown);
+    ipcMain.on('pet:dock-event', this.handleDockEvent);
     ipcMain.on('edge-dock:pointer-up', this.handlePointerUp);
     const saved = options.loadIconPosition?.();
     if (saved) this.iconPos = saved;
   }
 
   private fromIcon(event: Electron.IpcMainEvent): boolean {
+    const surface = this.options.dockSurface?.contents?.();
+    if (surface) return event.sender === surface;
     return Boolean(this.iconWin && !this.iconWin.isDestroyed() && event.sender === this.iconWin.webContents);
   }
 
@@ -122,6 +133,10 @@ export class EdgeDock {
   }
 
   private async ensureIcon(): Promise<void> {
+    if (this.options.dockSurface) {
+      await this.options.dockSurface.show(this.iconPos.x, this.iconPos.y, this.offsets);
+      return;
+    }
     if (this.iconWin && !this.iconWin.isDestroyed()) {
       this.iconWin.setBounds({ ...this.iconPos, width: ICON_SIZE, height: ICON_SIZE });
       this.iconWin.showInactive();
@@ -154,6 +169,10 @@ export class EdgeDock {
   }
 
   private sendOffset(): void {
+    if (this.options.dockSurface) {
+      this.options.dockSurface.setOffset(this.offsets);
+      return;
+    }
     if (!this.iconWin || this.iconWin.isDestroyed()) return;
     this.iconWin.webContents.send('edge-dock:offset', this.offsets);
   }
@@ -200,6 +219,18 @@ export class EdgeDock {
   private readonly handleRestore = (event: Electron.IpcMainEvent): void => {
     if (!this.fromIcon(event)) return;
     this.activate();
+  };
+
+  private readonly handleDockEvent = (
+    event: Electron.IpcMainEvent,
+    type: string,
+    _payload?: unknown
+  ): void => {
+    if (!this.fromIcon(event)) return;
+    if (type === 'hover') this.handleHover(event);
+    else if (type === 'leave') this.handleLeave(event);
+    else if (type === 'pointer-down') this.handlePointerDown(event);
+    else if (type === 'pointer-up') this.handlePointerUp(event);
   };
 
   private activate(): void {
@@ -311,7 +342,8 @@ export class EdgeDock {
     const display = screen.getDisplayMatching({ x: cursor.x, y: cursor.y, width: 1, height: 1 });
     const next = clampIcon(cursor.x - this.dragOffset.x, cursor.y - this.dragOffset.y, display.workArea);
     this.iconPos = next;
-    this.iconWin.setPosition(next.x, next.y);
+    if (this.options.dockSurface) this.options.dockSurface.move(next.x, next.y);
+    else this.iconWin.setPosition(next.x, next.y);
   }
 
   private readonly handlePointerUp = (event: Electron.IpcMainEvent): void => {
@@ -335,7 +367,8 @@ export class EdgeDock {
     this.iconPos = { x: placement.x, y: placement.y };
     this.iconEdge = placement.edge;
     this.offsets = { x: placement.offsetX, y: placement.offsetY };
-    this.iconWin?.setPosition(placement.x, placement.y);
+    if (this.options.dockSurface) this.options.dockSurface.move(placement.x, placement.y);
+    else this.iconWin?.setPosition(placement.x, placement.y);
     this.sendOffset();
     this.options.saveIconPosition?.(this.iconPos);
   };
@@ -355,6 +388,7 @@ export class EdgeDock {
   }
 
   private closeIcon(): void {
+    if (this.options.dockSurface) this.options.dockSurface.hide();
     if (this.iconWin && !this.iconWin.isDestroyed()) this.iconWin.destroy();
     this.iconWin = null;
   }
@@ -425,6 +459,7 @@ export class EdgeDock {
     ipcMain.removeListener('edge-dock:leave', this.handleLeave);
     ipcMain.removeListener('edge-dock:restore', this.handleRestore);
     ipcMain.removeListener('edge-dock:pointer-down', this.handlePointerDown);
+    ipcMain.removeListener('pet:dock-event', this.handleDockEvent);
     ipcMain.removeListener('edge-dock:pointer-up', this.handlePointerUp);
     if (this.moveTimer) clearTimeout(this.moveTimer);
     if (this.dragTimer) clearInterval(this.dragTimer);
