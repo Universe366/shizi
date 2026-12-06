@@ -899,8 +899,8 @@ const api: BsubApi = {
   onPetDockOffset: (cb: (offset: { x: number; y: number }) => void) =>
     on<{ x: number; y: number }>('pet:dock-offset', cb),
   companionRestoreMain: () => ipcRenderer.invoke('companion:restore-main') as Promise<Result<boolean>>,
-  onCompanionWebUrl: (cb: (url: string) => void) =>
-    on<string>('companion:web-url', (url) => cb(String(url || ''))),
+  onCompanionWebState: (cb: (state: { url: string; title: string; loading: boolean }) => void) =>
+    on<{ url: string; title: string; loading: boolean }>('companion:web-state', cb),
   companionWebBack: () =>
     ipcRenderer.invoke('companion:web-back') as Promise<Result<boolean>>,
   companionWebForward: () =>

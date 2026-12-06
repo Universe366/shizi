@@ -31,6 +31,8 @@ export function CompanionWindow() {
   const [editingTitle, setEditingTitle] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [address, setAddress] = useState('');
+  const [webTitle, setWebTitle] = useState('');
+  const [webLoading, setWebLoading] = useState(false);
   const [images, setImages] = useState<string[]>([]);
   const [webOn, setWebOn] = useState(false);
   const [platforms, setPlatforms] = useState<AiPlatform[]>([]);
@@ -103,7 +105,15 @@ export function CompanionWindow() {
     return () => { offDelta(); offDone(); offError(); };
   }, []);
 
-  useEffect(() => window.bsub.onCompanionWebUrl?.((url) => setAddress(url)), []);
+  useEffect(
+    () =>
+      window.bsub.onCompanionWebState?.((state) => {
+        setAddress(state.url || '');
+        setWebTitle(state.title || '');
+        setWebLoading(Boolean(state.loading));
+      }),
+    []
+  );
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -475,6 +485,31 @@ export function CompanionWindow() {
             />
             <button type="submit" title="打开">↵</button>
           </form>
+          <div className="companion-engines">
+            <span>搜索：</span>
+            {[
+              ['B站', 'https://search.bilibili.com/all?keyword='],
+              ['必应', 'https://cn.bing.com/search?q='],
+              ['百度', 'https://www.baidu.com/s?wd=']
+            ].map(([label, base]) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => {
+                  const query = address.trim();
+                  if (!query) {
+                    document.querySelector<HTMLInputElement>('.companion-address input')?.focus();
+                    return;
+                  }
+                  void window.bsub.companionOpenUrl?.(base + encodeURIComponent(query));
+                }}
+              >
+                {label}
+              </button>
+            ))}
+            {webLoading ? <span className="companion-loading">加载中…</span> : null}
+            {webTitle ? <span className="companion-web-title">{webTitle}</span> : null}
+          </div>
           <div className="companion-start">
             <div className="companion-start-title">起始页</div>
             <div className="companion-start-grid">

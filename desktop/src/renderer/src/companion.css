@@ -48,6 +48,11 @@ html, body, #root { margin: 0; height: 100%; background: #0f1115; overflow: hidd
 .companion-address input:focus { border-color: #3568e8; }
 .companion-address button { height: 34px; min-width: 30px; padding: 0 6px; border: 1px solid rgba(255,255,255,.08); background: #191d26; color: #aab2c4; border-radius: 10px; cursor: pointer; font: inherit; padding: 0 10px; }
 .companion-address button:hover { color: #fff; border-color: #3568e8; }
+.companion-engines { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #7c8498; flex-wrap: wrap; }
+.companion-engines button { border: 1px solid rgba(255,255,255,.08); background: #191d26; color: #aab2c4; border-radius: 999px; padding: 2px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.companion-engines button:hover { border-color: #3568e8; color: #fff; }
+.companion-loading { color: #5b8cff; }
+.companion-web-title { color: #aab2c4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45%; }
 .companion-start { display: flex; flex-direction: column; gap: 8px; }
 .companion-start-title { font-size: 12px; color: #7c8498; padding: 2px 4px; }
 .companion-start-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

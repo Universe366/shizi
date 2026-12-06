@@ -30,10 +30,17 @@ function ensureWebView(win: BrowserWindow): WebContentsView {
     const sync = () => {
       const target = getCompanionWindow();
       if (!target || !webView || webView.webContents.isDestroyed()) return;
-      target.webContents.send('companion:web-url', webView.webContents.getURL());
+      target.webContents.send('companion:web-state', {
+        url: webView.webContents.getURL(),
+        title: webView.webContents.getTitle(),
+        loading: webView.webContents.isLoading()
+      });
     };
     webView.webContents.on('did-navigate', sync);
     webView.webContents.on('did-navigate-in-page', sync);
+    webView.webContents.on('did-start-loading', sync);
+    webView.webContents.on('did-stop-loading', sync);
+    webView.webContents.on('page-title-updated', sync);
   }
   return webView;
 }
