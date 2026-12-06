@@ -6,7 +6,7 @@ import path from 'node:path';
 let companion: BrowserWindow | null = null;
 let restoreMain: (() => void) | null = null;
 let webView: WebContentsView | null = null;
-const WEB_TOP = 92;
+const WEB_TOP = 122;
 
 function webBounds(win: BrowserWindow) {
   const [width, height] = win.getContentSize();

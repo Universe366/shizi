@@ -44,7 +44,7 @@ html, body, #root { margin: 0; height: 100%; background: #0f1115; overflow: hidd
 .companion-attachments img { width: 72px; height: 72px; border-radius: 8px; }
 .companion-web { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px; gap: 8px; overflow-y: auto; }
 .companion-address { display: flex; gap: 6px; align-items: center; height: 38px; flex: none; }
-.companion-address input { flex: 1; height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,.08); background: #191d26; color: #e9ecf3; padding: 0 12px; font: inherit; outline: none; }
+.companion-address input { flex: 1; min-width: 0; height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,.08); background: #191d26; color: #e9ecf3; padding: 0 12px; font: inherit; outline: none; }
 .companion-address input:focus { border-color: #3568e8; }
 .companion-address button { height: 34px; min-width: 30px; padding: 0 6px; border: 1px solid rgba(255,255,255,.08); background: #191d26; color: #aab2c4; border-radius: 10px; cursor: pointer; font: inherit; padding: 0 10px; }
 .companion-address button:hover { color: #fff; border-color: #3568e8; }
@@ -59,6 +59,8 @@ html, body, #root { margin: 0; height: 100%; background: #0f1115; overflow: hidd
 .companion-chat:has(.companion-history-inline) .companion-lines,
 .companion-chat:has(.companion-history-inline) .companion-input { display: none; }
 .companion-history-head button { font-size: 12px; }
+.companion-engine { max-width: 64px; height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,.08); background: #191d26; color: #aab2c4; font: inherit; font-size: 12px; padding: 0 4px; }
+.companion-web-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: #7c8498; min-height: 24px; }
 .companion-zoom { display: inline-flex; gap: 2px; margin-left: auto; }
 .companion-zoom button { min-width: 26px; padding: 2px 6px; }
 .companion-start { gap: 12px; padding-top: 6px; }

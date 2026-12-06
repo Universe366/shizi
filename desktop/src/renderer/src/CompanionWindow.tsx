@@ -6,6 +6,8 @@ import { ChatModelPicker, type ModelRef } from './components/ChatModelPicker';
 import { ChatMessageList } from './components/ChatMessageList';
 
 const PORTABLE_KEY = '__pet__';
+const SHOT_PROMPT = '这张截图里是什么？用 3 条说清楚重点；如果有文字、数字或报错，原样摘出来。';
+const OCR_PROMPT = '只输出这张图里识别到的文字本身，不要任何说明或前后缀；保留原有换行。';
 
 function desktopInfo(): PageInfo {
   return {
@@ -35,6 +37,10 @@ export function CompanionWindow() {
   const [webLoading, setWebLoading] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [engine, setEngine] = useState<'bili' | 'bing' | 'baidu'>(() => {
+    const saved = localStorage.getItem('companion-engine');
+    return saved === 'bili' || saved === 'baidu' || saved === 'bing' ? saved : 'bing';
+  });
   const [images, setImages] = useState<string[]>([]);
   const [webOn, setWebOn] = useState(false);
   const [platforms, setPlatforms] = useState<AiPlatform[]>([]);
@@ -201,8 +207,8 @@ export function CompanionWindow() {
     if (created?.ok) conversationRef.current = created.data.id;
   };
 
-  const send = async () => {
-    const text = input.trim();
+  const send = async (overrideText?: string, overrideImages?: string[]) => {
+    const text = (overrideText ?? input).trim();
     if (!text || busy) return;
     if (!conversationRef.current) {
       const created = await window.bsub.chatHistoryCreate?.({ title: '随身对话', videoKey: PORTABLE_KEY });
@@ -213,7 +219,7 @@ export function CompanionWindow() {
     setBusy(true);
     setError('');
     setInput('');
-    const sendingImages = [...images];
+    const sendingImages = overrideImages ? [...overrideImages] : [...images];
     setLines((items) => [
       ...items,
       { role: 'user', text, ...(sendingImages.length ? { images: sendingImages } : {}) }
@@ -401,9 +407,23 @@ export function CompanionWindow() {
                 aria-label="截图并添加"
                 onClick={async () => {
                   const shot = await window.bsub.captureRegion?.();
-                  if (shot?.dataUrl) {
+                  if (!shot) return;
+                  if (shot.action === 'image') {
                     setImages((items) => [...items, shot.dataUrl].slice(0, 3));
+                    return;
                   }
+                  if (shot.action === 'ocr') {
+                    const ocr = await window.bsub.ocrRecognize?.({ dataUrl: shot.dataUrl });
+                    const text = ocr?.ok ? ocr.data.text.trim() : '';
+                    if (text) {
+                      setInput((value) => (value ? `${value}\n${text}` : text));
+                      return;
+                    }
+                    setImages((items) => [...items, shot.dataUrl].slice(0, 3));
+                    setInput(OCR_PROMPT);
+                    return;
+                  }
+                  void send(SHOT_PROMPT, [shot.dataUrl]);
                 }}
               >
                 📷
@@ -517,9 +537,12 @@ export function CompanionWindow() {
               if (!raw) return;
               const isUrl =
                 /^https?:\/\//i.test(raw) || /^[\w-]+(\.[\w-]+)+([/?#].*)?$/.test(raw);
-              const target = isUrl
-                ? raw
-                : `https://www.bing.com/search?q=${encodeURIComponent(raw)}`;
+              const bases = {
+                bili: 'https://search.bilibili.com/all?keyword=',
+                bing: 'https://cn.bing.com/search?q=',
+                baidu: 'https://www.baidu.com/s?wd='
+              } as const;
+              const target = isUrl ? raw : bases[engine] + encodeURIComponent(raw);
               void window.bsub.companionOpenUrl?.(target);
             }}
           >
@@ -536,6 +559,20 @@ export function CompanionWindow() {
             >
               ⌂
             </button>
+            <select
+              className="companion-engine"
+              value={engine}
+              title="搜索引擎"
+              onChange={(event) => {
+                const next = event.target.value as 'bili' | 'bing' | 'baidu';
+                setEngine(next);
+                localStorage.setItem('companion-engine', next);
+              }}
+            >
+              <option value="bing">必应</option>
+              <option value="bili">B站</option>
+              <option value="baidu">百度</option>
+            </select>
             <input
               value={address}
               onChange={(event) => setAddress(event.target.value)}
@@ -543,63 +580,13 @@ export function CompanionWindow() {
             />
             <button type="submit" title="打开">↵</button>
           </form>
-          <div className="companion-engines">
-            <span>搜索：</span>
-            {[
-              ['B站', 'https://search.bilibili.com/all?keyword='],
-              ['必应', 'https://cn.bing.com/search?q='],
-              ['百度', 'https://www.baidu.com/s?wd=']
-            ].map(([label, base]) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => {
-                  const query = address.trim();
-                  if (!query) {
-                    document.querySelector<HTMLInputElement>('.companion-address input')?.focus();
-                    return;
-                  }
-                  void window.bsub.companionOpenUrl?.(base + encodeURIComponent(query));
-                }}
-              >
-                {label}
-              </button>
-            ))}
+          <div className="companion-web-status">
+            <span className="companion-web-title">{webLoading ? '加载中…' : webTitle}</span>
             <span className="companion-zoom">
-              <button
-                type="button"
-                onClick={() => {
-                  void window.bsub.companionWebZoom?.('out').then((r) => {
-                    if (r?.ok) setZoom(r.data);
-                  });
-                }}
-              >
-                −
-              </button>
-              <button
-                type="button"
-                title="重置缩放"
-                onClick={() => {
-                  void window.bsub.companionWebZoom?.('reset').then((r) => {
-                    if (r?.ok) setZoom(r.data);
-                  });
-                }}
-              >
-                {Math.round(zoom * 100)}%
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  void window.bsub.companionWebZoom?.('in').then((r) => {
-                    if (r?.ok) setZoom(r.data);
-                  });
-                }}
-              >
-                ＋
-              </button>
+              <button type="button" onClick={() => { void window.bsub.companionWebZoom?.("out").then((r) => { if (r?.ok) setZoom(r.data); }); }}>−</button>
+              <button type="button" title="重置缩放" onClick={() => { void window.bsub.companionWebZoom?.("reset").then((r) => { if (r?.ok) setZoom(r.data); }); }}>{Math.round(zoom * 100)}%</button>
+              <button type="button" onClick={() => { void window.bsub.companionWebZoom?.("in").then((r) => { if (r?.ok) setZoom(r.data); }); }}>＋</button>
             </span>
-            {webLoading ? <span className="companion-loading">加载中…</span> : null}
-            {webTitle ? <span className="companion-web-title">{webTitle}</span> : null}
           </div>
           <div className="companion-start">
             <div className="companion-start-title">起始页</div>
