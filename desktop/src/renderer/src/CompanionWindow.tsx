@@ -348,10 +348,19 @@ export function CompanionWindow() {
               onFavorite={() => undefined}
               onSpeak={() => undefined}
               onCopy={(text) => void navigator.clipboard?.writeText(text)}
-              onQuote={() => undefined}
+              onQuote={(message) => {
+                setInput(`> ${message.content.slice(0, 300)}\n`);
+                inputRef.current?.focus();
+              }}
               onBranch={() => undefined}
               onRegenerate={() => void regenerate()}
-              onEdit={() => undefined}
+              onEdit={(index) => {
+                const target = lines[index];
+                if (target) {
+                  setInput(target.text);
+                  inputRef.current?.focus();
+                }
+              }}
             />
             {stream ? (
               <div className="companion-line assistant">
@@ -410,7 +419,18 @@ export function CompanionWindow() {
                   setOverride(null);
                   setModelMenuOpen(false);
                 }}
-                onSaveDefault={() => undefined}
+                onSaveDefault={() => {
+                  const target = override || defaultModel;
+                  if (!target) return;
+                  void (async () => {
+                    const snap = await window.bsub.getSettings?.();
+                    if (!snap?.ok) return;
+                    const settings = snap.data.settings;
+                    settings.ai.defaultModel = target;
+                    await window.bsub.saveSettings?.(settings);
+                    setDefaultModel(target);
+                  })();
+                }}
               />
             </div>
             {images.length ? (

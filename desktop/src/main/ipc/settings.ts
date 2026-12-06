@@ -6,7 +6,6 @@ import { applyProxy } from '../proxy';
 import { applyDictation } from '../dictation';
 import { applyQuickAsk } from '../quickAsk';
 import { resetMcpSession } from '../mcp';
-import { registerPetShortcuts } from '../petShortcuts';
 import {
   getDefaultBrowserStatus,
   openDefaultAppsSettings,
@@ -133,9 +132,8 @@ export function registerSettingsIpc(ctx: IpcContext): void {
       saveSettings(settings);
       ctx.send('settings:changed', settingsSnapshot());
     }
+    // 截图/取词流程仍需要一个承载窗口；桌宠不再随启动或快捷键出现。
     setPetEnabled(next);
-    // 隐藏桌宠后必须把全局快捷键注销，否则 Ctrl+Shift+D / Ctrl+Alt+S 还能把它叫回来。
-    registerPetShortcuts();
   });
   ipcMain.handle('pet:shortcut-status', () => petShortcutStatus());
   ipcMain.handle('pet:shortcuts-status', () => petShortcutsStatus());
@@ -299,13 +297,12 @@ export function registerSettingsIpc(ctx: IpcContext): void {
         ctx.tabs.setSuspendMinutes(saved.general.suspendMinutes);
         ctx.tabs.refreshMediaState();
         ctx.tabs.refreshShortcuts();
-        setPetEnabled(saved.general.petEnabled === true);
         applyAutoStart(saved.general.autoStart === true);
         await applyProxy(saved);
         applyDictation(saved);
         applyQuickAsk(saved);
-        registerPetShortcuts();
         applyPetSettings();
+        setPetEnabled(saved.general.petEnabled === true);
         await restartBridge(ctx.win);
         const snapshot = settingsSnapshot();
         ctx.send('settings:changed', snapshot);

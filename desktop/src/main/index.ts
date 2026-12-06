@@ -11,7 +11,7 @@ import { applyProxy } from './proxy';
 import { disposeMcpClients } from './mcp';
 import { disposeMcpSubscriptions, restoreMcpSubscriptions } from './mcpSubscriptions';
 import { disposeDictation, initDictation } from './dictation';
-import { disposeQuickAsk, applyQuickAsk } from './quickAsk';
+import { disposeQuickAsk } from './quickAsk';
 import { closeChatStore } from './chatStore';
 import { setCloseDecisionHandler, setCloseShownHandler } from './ipc/settings';
 
@@ -42,7 +42,7 @@ import { loadSession } from './session';
 import { createSessionPersister, createTray as createTrayShell } from './shell';
 import { APP_NAME } from '../shared/brand';
 import { installDownloadHook } from './downloadsHook';
-import { registerPetShortcuts, unregisterPetShortcuts } from './petShortcuts';
+import { unregisterPetShortcuts } from './petShortcuts';
 import { setPetSuppressed } from './petWindow';
 import { startTodoReminders } from './todoReminders';
 import { foregroundFullscreen } from './ipc/petTools';
@@ -286,7 +286,6 @@ function createWindow(): void {
   void hydrateMetrics();
   registerIpc(mainWindow, tabManager);
   initDictation(mainWindow, loadSettings());
-  applyQuickAsk(loadSettings());
   tabManager.setSuspendMinutes(loadSettings().general.suspendMinutes);
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -512,8 +511,7 @@ app
     createWindow();
     writeLog('startup.log', 'window created');
     createTray();
-    registerPetShortcuts();
-    if (mainWindow) {
+      if (mainWindow) {
       void startBridge(mainWindow);
       initUpdater(mainWindow);
       if (tabManager) void startAgent(mainWindow, tabManager);

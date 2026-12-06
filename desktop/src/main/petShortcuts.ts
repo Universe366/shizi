@@ -52,7 +52,9 @@ function register(id: PetShortcutState['id'], callback: () => void): void {
 
 /** 注册/重新注册全部桌宠快捷键（设置变化后调用）。 */
 export function registerPetShortcuts(): void {
+  // 桌宠已合并到贴边图标，不再注册任何桌宠全局快捷键。
   unregisterPetShortcuts();
+  return;
   const settings = loadSettings();
   if (!settings.general.petEnabled) return;
 
