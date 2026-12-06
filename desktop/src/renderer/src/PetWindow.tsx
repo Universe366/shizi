@@ -1286,6 +1286,7 @@ ${result.data.text}`
           display: 'grid',
           placeItems: 'center',
           transform: `translate(${dockOffset.x}px, ${dockOffset.y}px)`,
+          transition: 'transform 120ms ease',
           userSelect: 'none'
         }}
         onMouseEnter={() => window.bsub.petDockEvent?.('hover')}

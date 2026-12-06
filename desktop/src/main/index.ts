@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, Tray, nativeTheme, session } from 'electron';
+import { app, BrowserWindow, dialog, globalShortcut, Tray, nativeTheme, session } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { TabManager } from './tabs';
@@ -213,6 +213,11 @@ function createWindow(): void {
       }
     });
     setCompanionRestore(() => edgeDock?.restoreToMain());
+    try {
+      globalShortcut.register('Control+Alt+C', () => openCompanionWindow());
+    } catch {
+      // 快捷键被占用时忽略
+    }
   }
   mainWindow.on('maximize', () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
@@ -531,6 +536,11 @@ app
   });
 
 app.on('before-quit', () => {
+  try {
+    globalShortcut.unregister('Control+Alt+C');
+  } catch {
+    // ignore
+  }
   edgeDock?.dispose();
   edgeDock = null;
   writeLog('startup.log', 'before-quit');
