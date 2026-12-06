@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ChatConversation, ChatMessage, PageInfo, StoredChatMessage, WebReference } from '../../shared/types';
+import type { AiPlatform, ChatConversation, ChatMessage, PageInfo, StoredChatMessage, WebReference } from '../../shared/types';
 import { Markdown } from './components/Markdown';
 import { ChatHistoryPanel } from './components/ChatHistoryPanel';
+import { ChatModelPicker, type ModelRef } from './components/ChatModelPicker';
 
 const PORTABLE_KEY = '__pet__';
 
@@ -31,7 +32,10 @@ export function CompanionWindow() {
   const [address, setAddress] = useState('');
   const [images, setImages] = useState<string[]>([]);
   const [webOn, setWebOn] = useState(false);
-  const [platforms, setPlatforms] = useState<Array<{ id: string; name: string; model: string }>>([]);
+  const [platforms, setPlatforms] = useState<AiPlatform[]>([]);
+  const [defaultModel, setDefaultModel] = useState<ModelRef | null>(null);
+  const [modelMenuOpen, setModelMenuOpen] = useState(false);
+  const [modelQuery, setModelQuery] = useState('');
   const [override, setOverride] = useState<{ platformId: string; model: string } | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const conversationRef = useRef<number | null>(null);
@@ -64,16 +68,15 @@ export function CompanionWindow() {
       if (alive && result?.ok) {
         setPages(result.data.settings.general.sidebarPages || []);
         setPlatforms(
-          result.data.settings.ai.platforms
-            .filter(
-              (platform) =>
-                platform.enabled !== false &&
-                (platform.kind === 'ollama' ||
-                  Boolean(platform.apiKey?.trim()) ||
-                  /localhost|127\.0\.0\.1/.test(platform.baseUrl || ''))
-            )
-            .map((platform) => ({ id: platform.id, name: platform.name, model: platform.model }))
+          result.data.settings.ai.platforms.filter(
+            (platform) =>
+              platform.enabled !== false &&
+              (platform.kind === 'ollama' ||
+                Boolean(platform.apiKey?.trim()) ||
+                /localhost|127\.0\.0\.1/.test(platform.baseUrl || ''))
+          )
         );
+        setDefaultModel(result.data.settings.ai.defaultModel || null);
       }
     });
     return () => { alive = false; };
@@ -383,25 +386,31 @@ export function CompanionWindow() {
               <button type="button" title="联网搜索" aria-label="联网搜索" className={webOn ? 'is-active' : ''} onClick={() => setWebOn((value) => !value)}>
                 🌐
               </button>
-              <select
-                value={override?.platformId || ''}
-                onChange={(event) => {
-                  const id = event.target.value;
-                  if (!id) {
-                    setOverride(null);
-                    return;
-                  }
-                  const platform = platforms.find((item) => item.id === id);
-                  if (platform) setOverride({ platformId: platform.id, model: platform.model });
+              <ChatModelPicker
+                platforms={platforms}
+                defaultModel={defaultModel}
+                modelOverride={override}
+                capabilityOverrides={{}}
+                currentPlatformName={
+                  platforms.find((item) => item.id === (override?.platformId || defaultModel?.platformId))
+                    ?.name
+                }
+                currentModel={override?.model || defaultModel?.model || ''}
+                menuOpen={modelMenuOpen}
+                query={modelQuery}
+                overridePlatform={Boolean(override)}
+                onToggle={() => setModelMenuOpen((value) => !value)}
+                onQuery={setModelQuery}
+                onUseModel={(platformId, model) => {
+                  setOverride({ platformId, model });
+                  setModelMenuOpen(false);
                 }}
-              >
-                <option value="">默认模型</option>
-                {platforms.map((platform) => (
-                  <option key={platform.id} value={platform.id}>
-                    {platform.name} · {platform.model}
-                  </option>
-                ))}
-              </select>
+                onClearOverride={() => {
+                  setOverride(null);
+                  setModelMenuOpen(false);
+                }}
+                onSaveDefault={() => undefined}
+              />
             </div>
             {images.length ? (
               <div className="companion-previews">
