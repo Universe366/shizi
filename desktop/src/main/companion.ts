@@ -1,9 +1,74 @@
-import { BrowserWindow, screen, type WebContents } from 'electron';
+import { BrowserWindow, WebContentsView, screen, session, type WebContents } from 'electron';
 import { loadSettings, saveSettings } from './settings';
 import path from 'node:path';
 
 let companion: BrowserWindow | null = null;
 let restoreMain: (() => void) | null = null;
+let webView: WebContentsView | null = null;
+const WEB_TOP = 92;
+
+function webBounds(win: BrowserWindow) {
+  const [width, height] = win.getContentSize();
+  return { x: 0, y: WEB_TOP, width, height: Math.max(0, height - WEB_TOP) };
+}
+
+function ensureWebView(win: BrowserWindow): WebContentsView {
+  if (!webView || webView.webContents.isDestroyed()) {
+    webView = new WebContentsView({
+      webPreferences: {
+        session: session.fromPartition('persist:sidebar-web'),
+        contextIsolation: true,
+        sandbox: true,
+        nodeIntegration: false
+      }
+    });
+  }
+  win.contentView.addChildView(webView);
+  webView.setBounds(webBounds(win));
+  webView.setVisible(true);
+  return webView;
+}
+
+export function companionWebOpen(url: string): void {
+  const win = getCompanionWindow();
+  if (!win) return;
+  const view = ensureWebView(win);
+  void view.webContents.loadURL(url).catch(() => undefined);
+}
+
+export function companionWebNavigate(action: 'back' | 'forward' | 'reload' | 'close'): void {
+  if (action === 'close') {
+    companionWebClose();
+    return;
+  }
+  const wc = webView?.webContents;
+  if (!wc || wc.isDestroyed()) return;
+  if (action === 'reload') wc.reload();
+  else if (action === 'back' && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
+  else if (action === 'forward' && wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward();
+}
+
+export function companionWebClose(): void {
+  const win = getCompanionWindow();
+  if (webView) {
+    try {
+      win?.contentView.removeChildView(webView);
+    } catch {
+      // ignore
+    }
+    try {
+      webView.webContents.close();
+    } catch {
+      // ignore
+    }
+    webView = null;
+  }
+}
+
+export function companionWebResize(): void {
+  const win = getCompanionWindow();
+  if (win && webView) webView.setBounds(webBounds(win));
+}
 let onClosed: (() => void) | null = null;
 
 export function setCompanionClosedHandler(fn: () => void): void {
@@ -68,7 +133,9 @@ export function openCompanionWindow(): void {
     settings.general.companionBounds = companion.getBounds();
     saveSettings(settings);
   });
+  companion.on('resize', () => companionWebResize());
   companion.on('closed', () => {
+    companionWebClose();
     companion = null;
     onClosed?.();
   });

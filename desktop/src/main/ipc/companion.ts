@@ -1,9 +1,11 @@
 import { ipcMain } from 'electron';
 import type { Result } from '../../shared/types';
 import { loadSettings } from '../settings';
-import type { SidebarWebManager } from '../sidebarWeb';
 import {
   closeCompanionWindow,
+  companionWebClose,
+  companionWebNavigate,
+  companionWebOpen,
   getCompanionWindow,
   restoreFromCompanion,
   setCompanionClosedHandler
@@ -15,46 +17,32 @@ const fail = (error: unknown): Result<boolean> => ({
   error: (error as Error)?.message || String(error)
 });
 
-let resizeHandler: (() => void) | null = null;
+function normalizeUrl(raw: string): string {
+  let url = String(raw || '').trim();
+  if (!url) return '';
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  return url;
+}
 
-export function registerCompanionIpc(sidebarWeb: SidebarWebManager): void {
+export function registerCompanionIpc(): void {
   ipcMain.handle('companion:close', (event) => {
+    companionWebClose();
     closeCompanionWindow(event.sender);
     return ok(true);
   });
 
   ipcMain.handle('companion:restore-main', (event) => {
-    sidebarWeb.hideExternal();
+    companionWebClose();
     restoreFromCompanion(event.sender);
     return ok(true);
   });
 
-  const webBounds = () => {
-    const win = getCompanionWindow();
-    if (!win) return null;
-    const [width, height] = win.getContentSize();
-    return { x: 0, y: 92, width, height: Math.max(0, height - 92) };
-  };
-
   ipcMain.handle('companion:open-url', (_event, raw: string) => {
     try {
-      const win = getCompanionWindow();
-      const bounds = webBounds();
-      if (!win || !bounds) return fail('随身窗口未打开');
-      let url = String(raw || '').trim();
+      if (!getCompanionWindow()) return fail('随身窗口未打开');
+      const url = normalizeUrl(raw);
       if (!url) return fail('请输入网址');
-      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-      sidebarWeb.showExternal(
-        win,
-        { id: 'companion-' + Date.now(), title: url, url },
-        bounds
-      );
-      if (resizeHandler) win.removeListener('resize', resizeHandler);
-      resizeHandler = () => {
-        const next = webBounds();
-        if (next) sidebarWeb.updateExternalBounds(next);
-      };
-      win.on('resize', resizeHandler);
+      companionWebOpen(url);
       return ok(true);
     } catch (error) {
       return fail(error);
@@ -63,18 +51,10 @@ export function registerCompanionIpc(sidebarWeb: SidebarWebManager): void {
 
   ipcMain.handle('companion:open-page', (_event, pageId: string) => {
     try {
-      const win = getCompanionWindow();
-      if (!win) return fail('随身窗口未打开');
+      if (!getCompanionWindow()) return fail('随身窗口未打开');
       const page = loadSettings().general.sidebarPages.find((item) => item.id === pageId);
       if (!page) return fail('找不到这个侧栏网页');
-      const bounds = () => {
-        const [width, height] = win.getContentSize();
-        return { x: 0, y: 92, width, height: Math.max(0, height - 92) };
-      };
-      sidebarWeb.showExternal(win, page, bounds());
-      if (resizeHandler) win.removeListener('resize', resizeHandler);
-      resizeHandler = () => sidebarWeb.updateExternalBounds(bounds());
-      win.on('resize', resizeHandler);
+      companionWebOpen(page.url);
       return ok(true);
     } catch (error) {
       return fail(error);
@@ -82,25 +62,23 @@ export function registerCompanionIpc(sidebarWeb: SidebarWebManager): void {
   });
 
   ipcMain.handle('companion:web-back', () => {
-    sidebarWeb.goBack();
+    companionWebNavigate('back');
     return ok(true);
   });
   ipcMain.handle('companion:web-forward', () => {
-    sidebarWeb.goForward();
+    companionWebNavigate('forward');
     return ok(true);
   });
   ipcMain.handle('companion:web-reload', () => {
-    sidebarWeb.reloadActive();
+    companionWebNavigate('reload');
     return ok(true);
   });
-
   ipcMain.handle('companion:close-page', () => {
-    sidebarWeb.hideExternal();
+    companionWebClose();
     return ok(true);
   });
 
   setCompanionClosedHandler(() => {
-    sidebarWeb.hideExternal();
-    resizeHandler = null;
+    companionWebClose();
   });
 }
