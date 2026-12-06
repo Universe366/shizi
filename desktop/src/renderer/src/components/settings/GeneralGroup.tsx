@@ -155,6 +155,14 @@ export function GeneralGroup({ value, onChange }: Props) {
         />
         B 站兼容模式：播放时隐藏控制条（缓解点击延迟，重开标签生效）
       </label>
+      <label className="settings-check">
+        <input
+          type="checkbox"
+          checked={value.edgeDock !== false}
+          onChange={(event) => onChange({ edgeDock: event.target.checked })}
+        />
+        贴边隐藏：拖到屏幕左右边缘时收起为图标（鼠标悬停预览，点击展开）
+      </label>
 
     </SettingsSection>
 

@@ -174,6 +174,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     disableGpuCompositing: false,
     forceAvc: false,
     bilibiliCompat: false,
+    edgeDock: true,
     selectionToolbar: true,
     petEnabled: false,
     assistantEnabled: false,
@@ -987,6 +988,7 @@ function normalize(input: unknown): AppSettings {
     base.general.disableGpuCompositing = raw.general.disableGpuCompositing === true;
     base.general.forceAvc = raw.general.forceAvc === true;
     base.general.bilibiliCompat = raw.general.bilibiliCompat === true;
+    base.general.edgeDock = raw.general.edgeDock !== false;
     // 书签栏默认开：老配置没这个字段也按开处理。
     base.general.bookmarkBar = raw.general.bookmarkBar !== false;
       base.general.selectionToolbar = raw.general.selectionToolbar !== false;

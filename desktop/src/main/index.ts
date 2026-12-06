@@ -1,7 +1,8 @@
-import { app, BrowserWindow, dialog, Tray, nativeTheme, session } from 'electron';
+import { app, BrowserWindow, dialog, Tray, nativeImage, nativeTheme, session } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { TabManager } from './tabs';
+import { EdgeDock } from './edgeDock';
 import { registerIpc } from './ipc';
 import { hydrateMetrics } from './web';
 import { applyAutoStart } from './autoStart';
@@ -98,6 +99,7 @@ if (process.env.BSUB_USER_DATA) {
 writeLog('startup.log', `boot packaged=${app.isPackaged} dataDir=${dataDirOverride || ''}`);
 
 let mainWindow: BrowserWindow | null = null;
+let edgeDock: EdgeDock | null = null;
 let tabManager: TabManager | null = null;
 let tray: Tray | null = null;
 let isQuitting = false;
@@ -180,6 +182,19 @@ function createWindow(): void {
   mainWindow.setAlwaysOnTop(loadSettings().general.alwaysOnTop === true);
 
   mainWindow.once('ready-to-show', () => mainWindow?.show());
+
+  const dockIcon = resolveResource('tray.png');
+  const dockIconUrl = dockIcon
+    ? nativeImage.createFromPath(dockIcon).resize({ width: 64, height: 64 }).toDataURL()
+    : '';
+  if (dockIconUrl && mainWindow) {
+    edgeDock?.dispose();
+    edgeDock = new EdgeDock({
+      win: mainWindow,
+      iconDataUrl: dockIconUrl,
+      enabled: () => loadSettings().general.edgeDock !== false
+    });
+  }
   mainWindow.on('maximize', () => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('window:maximized', true);
@@ -497,6 +512,8 @@ app
   });
 
 app.on('before-quit', () => {
+  edgeDock?.dispose();
+  edgeDock = null;
   writeLog('startup.log', 'before-quit');
   isQuitting = true;
   // 退出时视频还在播的话，恢复会话会“接着响”；先暂停所有标签的媒体。

@@ -1370,6 +1370,8 @@ export interface AppSettings {
     forceAvc?: boolean;
     /** B 站兼容模式：播放时隐藏控制条，缓解该页的点击延迟（默认关） */
     bilibiliCompat?: boolean;
+    /** 贴边隐藏：拖到屏幕左右边缘后收起为小图标 */
+    edgeDock?: boolean;
     /** 网页内选中文字时显示解释/翻译/总结工具条 */
     selectionToolbar: boolean;
     /** 桌面宠物悬浮窗 */
