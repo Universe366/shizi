@@ -8,6 +8,10 @@ export interface EdgeDockOptions {
   enabled: () => boolean;
   loadIconPosition?: () => IconPosition | null;
   saveIconPosition?: (position: IconPosition) => void;
+  /** 返回桌宠主题时，收起图标显示为桌面宠物；返回 null 显示简洁图标。 */
+  petTheme?: () => string | null;
+  /** 收起/展开时同步桌宠窗口的显隐。 */
+  onDockChange?: (docked: boolean) => void;
 }
 
 let active: EdgeDock | null = null;
@@ -105,6 +109,7 @@ export class EdgeDock {
     }
     await this.ensureIcon();
     this.docked = true;
+    this.options.onDockChange?.(true);
     this.fadeWindow(1, 0, 170, () => {
       if (win.isDestroyed()) return;
       win.hide();
@@ -316,6 +321,7 @@ export class EdgeDock {
     win.show();
     win.focus();
     this.fadeWindow(0, 1, 170, () => undefined);
+    this.options.onDockChange?.(false);
     this.closeIcon();
   }
 
@@ -325,6 +331,10 @@ export class EdgeDock {
   }
 
   private iconHtml(): string {
+    const theme = this.options.petTheme?.() || '';
+    const face = theme
+      ? `<div class="face t-${theme}"><i class="eye l"></i><i class="eye r"></i><i class="mouth"></i></div>`
+      : '拾';
     const html = `<!doctype html><meta charset="utf-8"><style>
       html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none}
       #s{width:${ICON_SIZE}px;height:${ICON_SIZE}px;display:grid;place-items:center;
@@ -334,7 +344,15 @@ export class EdgeDock {
         font:700 17px/1 'Microsoft YaHei',sans-serif;
         box-shadow:0 4px 12px rgba(0,0,0,.22);transition:transform .12s ease}
       #b:hover{transform:scale(1.08)}
-      </style><div id="s"><div id="b">拾</div></div>
+      .face{width:28px;height:28px;border-radius:50%;background:var(--face,#ffb7c5);position:relative;
+        box-shadow:inset 0 -3px rgba(0,0,0,.08)}
+      .eye{position:absolute;top:10px;width:4px;height:5px;border-radius:50%;background:#3a2430;transition:height .12s ease}
+      .eye.l{left:7px}.eye.r{right:7px}
+      .mouth{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:7px;height:4px;
+        border-bottom:1.6px solid #3a2430;border-radius:0 0 7px 7px}
+      .t-sakura{--face:#ffb7c5}.t-mint{--face:#9fe3c8}.t-sunset{--face:#ffb27a}
+      .t-midnight{--face:#8a9cff}.t-graphite{--face:#9aa0b0}
+      </style><div id="s"><div id="b">${face}</div></div>
       <script>
         const { ipcRenderer } = require('electron');
         const s = document.getElementById('s');

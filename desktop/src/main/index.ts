@@ -36,7 +36,7 @@ import { loadBrowserExtensions } from './extensions';
 import { installPluginProtocol, installPluginScheme } from './plugins';
 import { startAgent, stopAgent } from './agent';
 import { checkForUpdates, disposeUpdater, initUpdater } from './updater';
-import { initPetWindow } from './petWindow';
+import { closePetWindow, initPetWindow, openPetWindow } from './petWindow';
 import { applyDataDirOverride, scheduleOldDataCleanup } from './dataDir';
 import { migrateLegacyUserData } from './userDataMigration';
 import { loadSession } from './session';
@@ -193,6 +193,16 @@ function createWindow(): void {
         const settings = loadSettings();
         settings.general.edgeDockIcon = position;
         saveSettings(settings);
+      },
+      petTheme: () => {
+        const settings = loadSettings();
+        return settings.general.petEnabled ? String(settings.general.petTheme || 'sakura') : null;
+      },
+      onDockChange: (docked) => {
+        const settings = loadSettings();
+        if (!settings.general.petEnabled) return;
+        if (docked) closePetWindow();
+        else openPetWindow(false);
       }
     });
   }
