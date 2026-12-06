@@ -22,8 +22,6 @@ import { BookmarkDialog } from './components/BookmarkDialog';
 import { ClearBrowsingDataDialog } from './components/ClearBrowsingDataDialog';
 import { ReaderMode } from './components/ReaderMode';
 import { StartPageClean } from './components/StartPageClean';
-import { RadialMenu } from './components/RadialMenu';
-import type { WheelActionId } from '../../shared/types';
 import { lazy, Suspense } from 'react';
 import { requestSummaryPanel } from './lib/summaryRequest';
 import { speakText } from './lib/speech';
@@ -164,17 +162,6 @@ export default function App() {
   }, [section, visiblePanelKeys]);
 
   const [shortcutOverrides, setShortcutOverrides] = useState<Record<string, string>>({});
-  const [radialOpen, setRadialOpen] = useState(false);
-  const [radialSectors, setRadialSectors] = useState<WheelActionId[]>([
-    'summary',
-    'chat',
-    'newChat',
-    'library',
-    'settings',
-    'start',
-    'find',
-    'reader'
-  ]);
   const shortcutMap = useMemo(() => effectiveShortcuts(shortcutOverrides), [shortcutOverrides]);
   const runShortcutRef = useRef<(action: ShortcutActionId) => void>(() => undefined);
 
@@ -380,7 +367,6 @@ export default function App() {
   useEffect(() => window.bsub.onReaderRequest(() => setReaderOpen(true)), []);
   // 桌宠里的「打开设置」：主进程把窗口叫到前台后，这里负责真的切到设置页。
   useEffect(() => window.bsub.onOpenSettings(() => setSettingsOpen(true)), []);
-  useEffect(() => window.bsub.onRadialOpen(() => setRadialOpen(true)), []);
   useEffect(
     () =>
       window.bsub.onWebContextAction(({ action, text, url, title }) => {
@@ -508,7 +494,6 @@ export default function App() {
       if (response.ok) {
         setFontScale(response.data.settings.general.fontScale || 1);
         setShortcutOverrides(response.data.settings.general.shortcuts || {});
-        setRadialSectors(response.data.settings.general.radial?.sectors || []);
         setHomeUrl(response.data.settings.general.homeUrl || '');
         applyAppearance(response.data.settings.general);
         applyLayout(response.data);
@@ -518,7 +503,6 @@ export default function App() {
     return window.bsub.onSettingsChanged((snapshot) => {
       setFontScale(snapshot.settings.general.fontScale || 1);
       setShortcutOverrides(snapshot.settings.general.shortcuts || {});
-      setRadialSectors(snapshot.settings.general.radial?.sectors || []);
       setHomeUrl(snapshot.settings.general.homeUrl || '');
       applyAppearance(snapshot.settings.general);
       applyLayout(snapshot);
@@ -927,46 +911,6 @@ export default function App() {
     }
   };
 
-  const runRadial = (action: WheelActionId) => {
-    setRadialOpen(false);
-    if (action === 'summary') {
-      setSettingsOpen(false);
-      setLibraryOpen(false);
-      setStartOpen(false);
-      setSection('summary');
-      window.setTimeout(() => requestSummaryPanel('summary'), 80);
-    } else if (action === 'chat') {
-      setSettingsOpen(false);
-      setLibraryOpen(false);
-      setStartOpen(false);
-      setSection('chat');
-    } else if (action === 'newChat') {
-      setSettingsOpen(false);
-      setLibraryOpen(false);
-      setStartOpen(false);
-      setSection('chat');
-      window.setTimeout(() => window.dispatchEvent(new Event('bsub:chat-new')), 120);
-    } else if (action === 'library') {
-      setSettingsOpen(false);
-      setStartOpen(false);
-      setLibraryOpen(true);
-    } else if (action === 'settings') {
-      setLibraryOpen(false);
-      setStartOpen(false);
-      setSettingsOpen(true);
-    } else if (action === 'start') {
-      setSettingsOpen(false);
-      setLibraryOpen(false);
-      setStartOpen(true);
-    } else if (action === 'find') {
-      void window.bsub.showFindOverlay();
-    } else if (action === 'reader') {
-      setReaderOpen(true);
-    } else if (action === 'reload') {
-      void window.bsub.reload();
-    }
-  };
-
   return (
     <div className="app-window">
       <TitleBar
@@ -1172,12 +1116,6 @@ export default function App() {
           onChanged={(saved) => setBookmarked(saved)}
         />
       )}
-      <RadialMenu
-        open={radialOpen}
-        sectors={radialSectors}
-        onAction={runRadial}
-        onClose={() => setRadialOpen(false)}
-      />
       <ReaderMode
         open={readerOpen}
         onClose={() => setReaderOpen(false)}

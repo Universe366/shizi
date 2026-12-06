@@ -689,7 +689,6 @@ export interface BsubApi {
   importSettings(): Promise<Result<{ canceled: boolean; snapshot?: SettingsSnapshot }>>;
   onSettingsChanged(cb: (snapshot: SettingsSnapshot) => void): () => void;
   onTrayAction(cb: (action: string) => void): () => void;
-  onRadialOpen(cb: () => void): () => void;
   onWebContextAction(
     cb: (event: { action: string; text: string; url: string; title?: string }) => void
   ): () => void;

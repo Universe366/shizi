@@ -853,7 +853,6 @@ const api: BsubApi = {
   onSettingsChanged: (cb: (snapshot: SettingsSnapshot) => void) =>
     on<SettingsSnapshot>('settings:changed', cb),
   onTrayAction: (cb: (action: string) => void) => on<string>('tray:action', cb),
-  onRadialOpen: (cb: () => void) => on<unknown>('radial:open', () => cb()),
   onWebContextAction: (
     cb: (event: { action: string; text: string; url: string; title?: string }) => void
   ) => on<{ action: string; text: string; url: string; title?: string }>('web:context-action', cb),

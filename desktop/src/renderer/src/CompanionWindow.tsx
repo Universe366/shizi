@@ -189,6 +189,39 @@ export function CompanionWindow() {
     if (!started.ok) { setBusy(false); setError(started.error); }
   };
 
+  const regenerate = async () => {
+    if (busy) return;
+    const index = lines.map((line) => line.role).lastIndexOf('user');
+    if (index < 0) return;
+    const text = lines[index].text;
+    const historyLines = lines.slice(0, index);
+    const requestId = `companion-${Date.now()}`;
+    requestRef.current = requestId;
+    setBusy(true);
+    setError('');
+    setStream('');
+    setLines(historyLines);
+    const messages: ChatMessage[] = [
+      ...historyLines.slice(-6).map((line) => ({ role: line.role, content: line.text })),
+      { role: 'user', content: text }
+    ];
+    const started = await window.bsub.chat({
+      requestId,
+      info: desktopInfo(),
+      lines: [],
+      messages,
+      conversationId: conversationRef.current || undefined,
+      surface: 'pet',
+      webMode: webOn ? 'auto' : 'off',
+      platformId: override?.platformId,
+      model: override?.model
+    });
+    if (!started.ok) {
+      setBusy(false);
+      setError(started.error);
+    }
+  };
+
   return (
     <div className="companion">
       <header className="companion-bar">
@@ -202,6 +235,10 @@ export function CompanionWindow() {
       </header>
       {historyOpen ? (
         <div className="companion-history">
+          <div className="companion-history-head">
+            <span>历史对话</span>
+            <button type="button" onClick={() => setHistoryOpen(false)}>×</button>
+          </div>
           {convs.length ? convs.map((item) => (
             <button key={item.id} className="companion-history-item" onClick={() => void openConversation(item.id)}>
               <span>{item.title || '随身对话'}</span>
@@ -218,7 +255,7 @@ export function CompanionWindow() {
                 <div className="companion-welcome-title">随身助手</div>
                 <div className="companion-welcome-sub">问一句、解释选中、看屏幕，都可以</div>
                 <div className="companion-suggestions">
-                  {['帮我总结一下当前页面', '解释一个概念', '用三句话讲讲这个视频'].map((text) => (
+                  {['帮我把这段话改得简洁些', '解释一个我不太懂的概念', '帮我列一个三步计划'].map((text) => (
                     <button
                       key={text}
                       type="button"
@@ -236,7 +273,22 @@ export function CompanionWindow() {
             {lines.map((line, index) => (
               <div key={index} className={`companion-line ${line.role}`}>
                 {line.role === 'assistant' ? (
-                  <Markdown content={line.text} citations={line.sources} />
+                  <>
+                    <Markdown content={line.text} citations={line.sources} />
+                    <div className="companion-msg-actions">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(line.text);
+                        }}
+                      >
+                        复制
+                      </button>
+                      {index === lines.length - 1 ? (
+                        <button type="button" onClick={() => void regenerate()}>重新生成</button>
+                      ) : null}
+                    </div>
+                  </>
                 ) : (
                   <>
                     <span>{line.text}</span>
@@ -260,8 +312,8 @@ export function CompanionWindow() {
           </div>
           <div className="companion-input">
             <div className="companion-tools">
-              <button type="button" onClick={() => setHistoryOpen((value) => !value)}>历史</button>
-              <button type="button" onClick={() => void newChat()}>新对话</button>
+              <button type="button" title="历史对话" aria-label="历史对话" onClick={() => setHistoryOpen((value) => !value)}>🕘</button>
+              <button type="button" title="新对话" aria-label="新对话" onClick={() => void newChat()}>＋</button>
               <input
                 ref={fileRef}
                 type="file"
@@ -281,9 +333,9 @@ export function CompanionWindow() {
                   }
                 }}
               />
-              <button type="button" onClick={() => fileRef.current?.click()} disabled={images.length >= 3}>图片</button>
-              <button type="button" className={webOn ? 'is-active' : ''} onClick={() => setWebOn((value) => !value)}>
-                联网
+              <button type="button" title="添加图片" aria-label="添加图片" onClick={() => fileRef.current?.click()} disabled={images.length >= 3}>🖼</button>
+              <button type="button" title="联网搜索" aria-label="联网搜索" className={webOn ? 'is-active' : ''} onClick={() => setWebOn((value) => !value)}>
+                🌐
               </button>
               <select
                 value={override?.platformId || ''}
@@ -347,8 +399,14 @@ export function CompanionWindow() {
             className="companion-address"
             onSubmit={(event) => {
               event.preventDefault();
-              const url = address.trim();
-              if (url) void window.bsub.companionOpenUrl?.(url);
+              const raw = address.trim();
+              if (!raw) return;
+              const isUrl =
+                /^https?:\/\//i.test(raw) || /^[\w-]+(\.[\w-]+)+([/?#].*)?$/.test(raw);
+              const target = isUrl
+                ? raw
+                : `https://www.bing.com/search?q=${encodeURIComponent(raw)}`;
+              void window.bsub.companionOpenUrl?.(target);
             }}
           >
             <button
@@ -364,7 +422,7 @@ export function CompanionWindow() {
             <input
               value={address}
               onChange={(event) => setAddress(event.target.value)}
-              placeholder="输入网址，回车打开"
+              placeholder="搜索或输入网址，回车打开"
             />
             <button type="submit">打开</button>
           </form>

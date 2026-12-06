@@ -60,3 +60,15 @@ html, body, #root { margin: 0; height: 100%; background: #0f1115; overflow: hidd
 .companion-history-item { text-align: left; border: 0; border-radius: 8px; background: transparent; color: #e9ecf3; padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; font: inherit; }
 .companion-history-item:hover { background: #232838; }
 .companion-history-item small { color: #7c8498; font-size: 11px; }
+.companion-tools { flex-wrap: nowrap; overflow-x: auto; gap: 4px; scrollbar-width: none; }
+.companion-tools::-webkit-scrollbar { display: none; }
+.companion-tools button { width: 30px; height: 28px; padding: 0; display: inline-grid; place-items: center; font-size: 14px; line-height: 1; flex: none; }
+.companion-tools select { flex: 1; min-width: 0; max-width: 150px; height: 28px; }
+.companion-history { width: min(270px, calc(100% - 16px)); max-height: 46%; }
+.companion-history-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; color: #9aa3b7; font-size: 12px; }
+.companion-history-head button { border: 0; background: transparent; color: #9aa3b7; cursor: pointer; font-size: 14px; line-height: 1; }
+.companion-msg-actions { display: flex; gap: 8px; margin-top: 6px; }
+.companion-msg-actions button { border: 0; background: transparent; color: #7c8498; font-size: 11px; cursor: pointer; padding: 0; }
+.companion-msg-actions button:hover { color: #cfe0ff; }
+@media (max-width: 380px) { .companion-title { display: none; } .companion-tools select { max-width: 100px; } .companion-line { max-width: 94%; } }
+
