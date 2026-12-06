@@ -50,6 +50,9 @@ html, body, #root { margin: 0; height: 100%; background: #0f1115; overflow: hidd
 .companion-address button:hover { color: #fff; border-color: #3568e8; }
 .companion-action.is-active { background: #243457; color: #cfe0ff; }
 .companion-tools { flex-wrap: wrap; }
+.companion-chat { position: relative; }
+.companion-history-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.35); z-index: 10; }
+.companion-history-popover { position: absolute; top: 8px; left: 8px; width: min(320px, calc(100% - 16px)); max-height: 72%; overflow-y: auto; background: #171b24; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.5); z-index: 11; padding: 6px; }
 .companion-send-row { display: flex; align-items: center; gap: 8px; align-self: stretch; }
 .companion-send-row .chat-model-picker { flex: 1; min-width: 0; }
 .companion-send-row .chat-model-picker > button { width: 100%; justify-content: space-between; }
