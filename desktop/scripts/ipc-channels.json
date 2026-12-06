@@ -79,6 +79,8 @@
   "collection:summary-restore",
   "collection:summary-version",
   "collection:summary-versions",
+  "companion:close",
+  "companion:restore-main",
   "convert:cancel",
   "convert:pick",
   "convert:reveal",

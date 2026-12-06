@@ -12,6 +12,8 @@ export interface EdgeDockOptions {
   petTheme?: () => string | null;
   /** 收起/展开时同步桌宠窗口的显隐。 */
   onDockChange?: (docked: boolean) => void;
+  /** 点击图标时执行（默认恢复主窗口）；用于打开随身窗口。 */
+  onActivate?: () => void;
 }
 
 let active: EdgeDock | null = null;
@@ -195,8 +197,18 @@ export class EdgeDock {
 
   private readonly handleRestore = (event: Electron.IpcMainEvent): void => {
     if (!this.fromIcon(event)) return;
-    this.restore();
+    this.activate();
   };
+
+  private activate(): void {
+    if (this.options.onActivate) this.options.onActivate();
+    else this.restore();
+  }
+
+  /** 供随身窗口的「展开」按钮调用。 */
+  restoreToMain(): void {
+    this.restore();
+  }
 
   private showPreview(): void {
     const display = screen.getDisplayMatching({
@@ -293,7 +305,7 @@ export class EdgeDock {
     const moved = this.dragDistance >= 5;
     this.dragStart = null;
     if (!moved) {
-      this.restore();
+      this.activate();
       return;
     }
     const display = screen.getDisplayMatching({

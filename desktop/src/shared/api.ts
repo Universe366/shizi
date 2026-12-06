@@ -723,6 +723,8 @@ export interface BsubApi {
   }): Promise<Result<string | null>>;
   openExternal(url: string): Promise<void>;
   dockWindow(): Promise<import('./types').Result<boolean>>;
+  companionClose(): Promise<import('./types').Result<boolean>>;
+  companionRestoreMain(): Promise<import('./types').Result<boolean>>;
   openInWindow(url: string): Promise<import('./types').Result<boolean>>;
   backupData(): Promise<Result<{ canceled: boolean; path?: string }>>;
   restoreData(): Promise<Result<{ canceled: boolean; restored?: boolean }>>;

@@ -893,6 +893,8 @@ const api: BsubApi = {
     ipcRenderer.invoke('dialog:pick-file', options) as Promise<Result<string | null>>,
   openExternal: (url: string) => ipcRenderer.invoke('system:open-external', url) as Promise<void>,
   dockWindow: () => ipcRenderer.invoke('window:dock') as Promise<Result<boolean>>,
+  companionClose: () => ipcRenderer.invoke('companion:close') as Promise<Result<boolean>>,
+  companionRestoreMain: () => ipcRenderer.invoke('companion:restore-main') as Promise<Result<boolean>>,
   openInWindow: (url: string) =>
     ipcRenderer.invoke('window:open-url', url) as Promise<Result<boolean>>,
   backupData: () =>

@@ -7,6 +7,9 @@ import './styles.css';
 const PetWindow = lazy(() =>
   import('./PetWindow').then((module) => ({ default: module.PetWindow }))
 );
+const CompanionWindow = lazy(() =>
+  import('./CompanionWindow').then((module) => ({ default: module.CompanionWindow }))
+);
 const ShotOverlay = lazy(() =>
   import('./ShotOverlay').then((module) => ({ default: module.ShotOverlay }))
 );
@@ -15,6 +18,7 @@ if (!root) throw new Error('找不到 #root');
 
 const windowKind = new URLSearchParams(window.location.search).get('window');
 if (windowKind === 'pet') document.documentElement.classList.add('is-pet-window');
+if (windowKind === 'companion') document.documentElement.classList.add('is-companion-window');
 if (windowKind === 'shot') document.documentElement.classList.add('is-shot-window');
 
 createRoot(root).render(
@@ -23,6 +27,12 @@ createRoot(root).render(
       <ErrorBoundary label="桌宠">
         <Suspense fallback={null}>
           <PetWindow />
+        </Suspense>
+      </ErrorBoundary>
+    ) : windowKind === 'companion' ? (
+      <ErrorBoundary label="随身窗口">
+        <Suspense fallback={null}>
+          <CompanionWindow />
         </Suspense>
       </ErrorBoundary>
     ) : windowKind === 'shot' ? (

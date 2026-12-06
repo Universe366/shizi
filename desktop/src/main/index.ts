@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { TabManager } from './tabs';
 import { EdgeDock } from './edgeDock';
+import { openCompanionWindow, setCompanionRestore } from './companion';
 import { registerIpc } from './ipc';
 import { hydrateMetrics } from './web';
 import { applyAutoStart } from './autoStart';
@@ -198,6 +199,7 @@ function createWindow(): void {
         const settings = loadSettings();
         return settings.general.petEnabled ? String(settings.general.petTheme || 'sakura') : null;
       },
+      onActivate: () => openCompanionWindow(),
       onDockChange: (docked) => {
         const settings = loadSettings();
         if (!settings.general.petEnabled) return;
@@ -205,6 +207,7 @@ function createWindow(): void {
         else openPetWindow(false);
       }
     });
+    setCompanionRestore(() => edgeDock?.restoreToMain());
   }
   mainWindow.on('maximize', () => {
     if (mainWindow && !mainWindow.isDestroyed()) {

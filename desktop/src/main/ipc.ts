@@ -34,6 +34,7 @@ import { registerExtensionsIpc } from './ipc/extensions';
 import { registerPluginsIpc } from './ipc/plugins';
 import { registerAgentIpc } from './ipc/agent';
 import { registerWindowIpc } from './ipc/window';
+import { registerCompanionIpc } from './ipc/companion';
 import { abortControllers } from './ipc/shared';
 import type { IpcContext } from './ipc/shared';
 
@@ -63,6 +64,7 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager): void {
   ctx.pageControl = new PageControl(tabs, sidebarWeb);
   win.on('closed', () => sidebarWeb.dispose());
   registerSidebarWebIpc(ctx, sidebarWeb);
+  registerCompanionIpc();
   registerLocalVideoIpc(ctx);
   registerJobsIpc(ctx);
 
