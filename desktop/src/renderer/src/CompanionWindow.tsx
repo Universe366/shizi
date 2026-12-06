@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import './companion.css';
 import type { ChatMessage, PageInfo, StoredChatMessage, WebReference } from '../../shared/types';
 import { Markdown } from './components/Markdown';
 

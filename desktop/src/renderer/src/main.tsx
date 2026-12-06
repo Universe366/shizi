@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles.css';
+import './companion.css';
 
 const PetWindow = lazy(() =>
   import('./PetWindow').then((module) => ({ default: module.PetWindow }))
