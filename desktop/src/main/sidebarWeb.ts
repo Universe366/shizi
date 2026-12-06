@@ -260,6 +260,45 @@ export class SidebarWebManager {
     }
   }
 
+  private external: { win: BrowserWindow; entry: SidebarWebEntry } | null = null;
+
+  /** 把某个侧栏网页临时挂到另一个窗口（随身窗口）。 */
+  showExternal(host: BrowserWindow, page: SidebarPage, bounds: Rectangle): void {
+    const entry = this.ensureEntry(page);
+    if (this.external) this.hideExternal();
+    this.detach(entry);
+    entry.bounds = bounds;
+    host.contentView.addChildView(entry.view);
+    entry.view.setBounds(bounds);
+    this.external = { win: host, entry };
+    this.activeId = entry.id;
+    this.emitState();
+  }
+
+  /** 离开随身窗口：迁回主窗口侧栏（如果仍然激活）。 */
+  hideExternal(): void {
+    if (!this.external) return;
+    const { win, entry } = this.external;
+    this.external = null;
+    try {
+      win.contentView.removeChildView(entry.view);
+    } catch {
+      // 窗口关闭时忽略
+    }
+    if (!this.win.isDestroyed() && this.visible && this.lastBounds && this.activeId === entry.id) {
+      try {
+        this.win.contentView.addChildView(entry.view);
+        entry.view.setBounds(this.lastBounds);
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  updateExternalBounds(bounds: Rectangle): void {
+    if (this.external) this.external.entry.view.setBounds(bounds);
+  }
+
   setBounds(rect: Rectangle): void {
     const bounds: Rectangle = {
       x: Math.max(0, Math.round(rect.x)),

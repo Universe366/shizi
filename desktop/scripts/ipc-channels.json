@@ -80,6 +80,8 @@
   "collection:summary-version",
   "collection:summary-versions",
   "companion:close",
+  "companion:close-page",
+  "companion:open-page",
   "companion:restore-main",
   "convert:cancel",
   "convert:pick",

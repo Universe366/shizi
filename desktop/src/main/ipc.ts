@@ -64,7 +64,7 @@ export function registerIpc(win: BrowserWindow, tabs: TabManager): void {
   ctx.pageControl = new PageControl(tabs, sidebarWeb);
   win.on('closed', () => sidebarWeb.dispose());
   registerSidebarWebIpc(ctx, sidebarWeb);
-  registerCompanionIpc();
+  registerCompanionIpc(sidebarWeb);
   registerLocalVideoIpc(ctx);
   registerJobsIpc(ctx);
 

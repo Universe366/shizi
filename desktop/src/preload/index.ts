@@ -895,6 +895,10 @@ const api: BsubApi = {
   dockWindow: () => ipcRenderer.invoke('window:dock') as Promise<Result<boolean>>,
   companionClose: () => ipcRenderer.invoke('companion:close') as Promise<Result<boolean>>,
   companionRestoreMain: () => ipcRenderer.invoke('companion:restore-main') as Promise<Result<boolean>>,
+  companionOpenPage: (pageId: string) =>
+    ipcRenderer.invoke('companion:open-page', pageId) as Promise<Result<boolean>>,
+  companionClosePage: () =>
+    ipcRenderer.invoke('companion:close-page') as Promise<Result<boolean>>,
   openInWindow: (url: string) =>
     ipcRenderer.invoke('window:open-url', url) as Promise<Result<boolean>>,
   backupData: () =>

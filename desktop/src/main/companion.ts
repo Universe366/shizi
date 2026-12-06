@@ -3,9 +3,18 @@ import path from 'node:path';
 
 let companion: BrowserWindow | null = null;
 let restoreMain: (() => void) | null = null;
+let onClosed: (() => void) | null = null;
+
+export function setCompanionClosedHandler(fn: () => void): void {
+  onClosed = fn;
+}
 
 export function setCompanionRestore(fn: () => void): void {
   restoreMain = fn;
+}
+
+export function getCompanionWindow(): BrowserWindow | null {
+  return companion && !companion.isDestroyed() ? companion : null;
 }
 
 export function closeCompanionWindow(sender: WebContents): void {
@@ -47,6 +56,7 @@ export function openCompanionWindow(): void {
   });
   companion.on('closed', () => {
     companion = null;
+    onClosed?.();
   });
   const devUrl = process.env.ELECTRON_RENDERER_URL;
   if (devUrl) void companion.loadURL(`${devUrl}?window=companion`);

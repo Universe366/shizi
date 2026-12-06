@@ -97,7 +97,7 @@ export function CompanionWindow() {
       <header className="companion-bar">
         <span className="companion-title">拾字 · 随身</span>
         <div className="companion-tabs">
-          <button className={tab === 'chat' ? 'is-active' : ''} onClick={() => setTab('chat')}>对话</button>
+          <button className={tab === 'chat' ? 'is-active' : ''} onClick={() => { void window.bsub.companionClosePage?.(); setTab('chat'); }}>对话</button>
           <button className={tab === 'web' ? 'is-active' : ''} onClick={() => setTab('web')}>网页</button>
         </div>
         <button className="companion-action" title="展开主窗口" onClick={() => void window.bsub.companionRestoreMain?.()}>展开</button>
@@ -127,7 +127,7 @@ export function CompanionWindow() {
       ) : (
         <div className="companion-web">
           {pages.length ? pages.map((page) => (
-            <button key={page.id} className="companion-page" title={page.url} onClick={() => { void window.bsub.newTab?.(page.url); void window.bsub.companionRestoreMain?.(); }}>
+            <button key={page.id} className="companion-page" title={page.url} onClick={() => { void window.bsub.companionOpenPage?.(page.id); }}>
               <span>{page.title || page.url}</span>
               <small>{page.url}</small>
             </button>
