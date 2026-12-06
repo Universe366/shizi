@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ChatMessage, PageInfo, StoredChatMessage, WebReference } from '../../shared/types';
+import type { ChatConversation, ChatMessage, PageInfo, StoredChatMessage, WebReference } from '../../shared/types';
 import { Markdown } from './components/Markdown';
+import { ChatHistoryPanel } from './components/ChatHistoryPanel';
 
 const PORTABLE_KEY = '__pet__';
 
@@ -22,7 +23,10 @@ export function CompanionWindow() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [pages, setPages] = useState<Array<{ id: string; title: string; url: string }>>([]);
-  const [convs, setConvs] = useState<Array<{ id: number; title: string; updatedAt: number }>>([]);
+  const [convs, setConvs] = useState<ChatConversation[]>([]);
+  const [historyQuery, setHistoryQuery] = useState('');
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingTitle, setEditingTitle] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [address, setAddress] = useState('');
   const [images, setImages] = useState<string[]>([]);
@@ -53,11 +57,7 @@ export function CompanionWindow() {
     })();
     void window.bsub.chatHistoryList?.(60).then((result) => {
       if (alive && result?.ok) {
-        setConvs(
-          result.data
-            .filter((item) => item.videoKey === PORTABLE_KEY)
-            .map((item) => ({ id: item.id, title: item.title, updatedAt: item.updatedAt }))
-        );
+        setConvs(result.data.filter((item) => item.videoKey === PORTABLE_KEY));
       }
     });
     void window.bsub.getSettings?.().then((result) => {
@@ -115,6 +115,31 @@ export function CompanionWindow() {
     const node = listRef.current;
     if (node) node.scrollTop = node.scrollHeight;
   }, [lines, stream]);
+
+  const refreshConvs = async () => {
+    const result = await window.bsub.chatHistoryList?.(60);
+    if (result?.ok) setConvs(result.data.filter((item) => item.videoKey === PORTABLE_KEY));
+  };
+
+  const saveTitle = async () => {
+    if (editingId === null) return;
+    await window.bsub.chatHistoryRename?.(editingId, editingTitle);
+    setEditingId(null);
+    await refreshConvs();
+  };
+
+  const removeConversation = async (id: number) => {
+    await window.bsub.chatHistoryDelete?.(id);
+    if (conversationRef.current === id) {
+      conversationRef.current = null;
+      setLines([]);
+    }
+    await refreshConvs();
+  };
+
+  const exportConversation = async (id: number) => {
+    await window.bsub.chatHistoryExport?.(id);
+  };
 
   const openConversation = async (id: number) => {
     if (requestRef.current) void window.bsub.cancelChat(requestRef.current);
@@ -240,17 +265,32 @@ export function CompanionWindow() {
         <button className="companion-close" title="关闭" onClick={() => void window.bsub.companionClose?.()}>×</button>
       </header>
       {historyOpen ? (
-        <div className="companion-history">
+        <div className="companion-history companion-history-shared">
           <div className="companion-history-head">
             <span>历史对话</span>
             <button type="button" onClick={() => setHistoryOpen(false)}>×</button>
           </div>
-          {convs.length ? convs.map((item) => (
-            <button key={item.id} className="companion-history-item" onClick={() => void openConversation(item.id)}>
-              <span>{item.title || '随身对话'}</span>
-              <small>{new Date(item.updatedAt).toLocaleString()}</small>
-            </button>
-          )) : <div className="companion-empty">还没有历史对话</div>}
+          <ChatHistoryPanel
+            conversations={convs}
+            conversationId={conversationRef.current}
+            historyQuery={historyQuery}
+            editingConversationId={editingId}
+            editingTitle={editingTitle}
+            profiles={[]}
+            platforms={[]}
+            onHistoryQuery={setHistoryQuery}
+            onRefresh={() => void refreshConvs()}
+            onOpen={(conversation) => void openConversation(conversation.id)}
+            onStartRename={(conversation) => {
+              setEditingId(conversation.id);
+              setEditingTitle(conversation.title);
+            }}
+            onEditingTitle={setEditingTitle}
+            onSaveTitle={() => void saveTitle()}
+            onCancelRename={() => setEditingId(null)}
+            onExport={(id) => void exportConversation(id)}
+            onRemove={(id) => void removeConversation(id)}
+          />
         </div>
       ) : tab === 'chat' ? (
         <div className="companion-chat">
