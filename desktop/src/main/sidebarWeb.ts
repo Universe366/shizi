@@ -270,6 +270,11 @@ export class SidebarWebManager {
     entry.bounds = bounds;
     host.contentView.addChildView(entry.view);
     entry.view.setBounds(bounds);
+    try {
+      entry.view.setVisible?.(true);
+    } catch {
+      // ignore
+    }
     this.external = { win: host, entry };
     this.activeId = entry.id;
     this.emitState();
@@ -285,19 +290,12 @@ export class SidebarWebManager {
     } catch {
       // 窗口关闭时忽略
     }
-    if (
-      !this.win.isDestroyed() &&
-      this.win.isVisible() &&
-      this.visible &&
-      this.lastBounds &&
-      this.activeId === entry.id
-    ) {
-      try {
-        this.win.contentView.addChildView(entry.view);
-        entry.view.setBounds(this.lastBounds);
-      } catch {
-        // ignore
-      }
+    // 不自动迁回主窗口：否则展开主窗口时会残留一个网页盖住界面。
+    try {
+      entry.view.setBounds({ x: 0, y: 0, width: 0, height: 0 });
+      entry.view.setVisible?.(false);
+    } catch {
+      // ignore
     }
   }
 

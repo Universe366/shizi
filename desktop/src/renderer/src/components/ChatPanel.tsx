@@ -73,6 +73,13 @@ const SUGGESTIONS = [
   '把这句话翻译成英文'
 ];
 
+function isConfiguredPlatform(platform: AiPlatform): boolean {
+  if (platform.enabled === false) return false;
+  if (platform.kind === 'ollama') return true;
+  if (platform.apiKey?.trim()) return true;
+  return /localhost|127\.0\.0\.1/.test(platform.baseUrl || '');
+}
+
 function chatStorageKey(videoKey: string): string {
   return videoKey ? `bsub-chat:${videoKey}` : '';
 }
@@ -781,7 +788,7 @@ export function ChatPanel({
       setSkillId((current) => (items.some((item) => item.id === current) ? current : ''));
       setProfiles(response.data.settings.ai.profiles || []);
       setChatPrompts(response.data.settings.ai.chatPrompts || []);
-      setPlatforms(response.data.settings.ai.platforms || []);
+      setPlatforms((response.data.settings.ai.platforms || []).filter(isConfiguredPlatform));
       setActiveAiId(response.data.settings.ai.activeId || '');
       setDefaultModelState(response.data.settings.ai.defaultModel || null);
       setCapabilityOverrides(response.data.settings.ai.capabilities || {});
@@ -839,7 +846,7 @@ export function ChatPanel({
       );
       setProfiles(snapshot.settings.ai.profiles || []);
       setChatPrompts(snapshot.settings.ai.chatPrompts || []);
-      setPlatforms(snapshot.settings.ai.platforms || []);
+      setPlatforms((snapshot.settings.ai.platforms || []).filter(isConfiguredPlatform));
       setActiveAiId(snapshot.settings.ai.activeId || '');
       setDefaultModelState(snapshot.settings.ai.defaultModel || null);
       setCapabilityOverrides(snapshot.settings.ai.capabilities || {});

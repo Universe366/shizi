@@ -81,6 +81,19 @@ export function registerCompanionIpc(sidebarWeb: SidebarWebManager): void {
     }
   });
 
+  ipcMain.handle('companion:web-back', () => {
+    sidebarWeb.goBack();
+    return ok(true);
+  });
+  ipcMain.handle('companion:web-forward', () => {
+    sidebarWeb.goForward();
+    return ok(true);
+  });
+  ipcMain.handle('companion:web-reload', () => {
+    sidebarWeb.reloadActive();
+    return ok(true);
+  });
+
   ipcMain.handle('companion:close-page', () => {
     sidebarWeb.hideExternal();
     return ok(true);

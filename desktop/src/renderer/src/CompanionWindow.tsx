@@ -65,7 +65,13 @@ export function CompanionWindow() {
         setPages(result.data.settings.general.sidebarPages || []);
         setPlatforms(
           result.data.settings.ai.platforms
-            .filter((platform) => platform.enabled !== false)
+            .filter(
+              (platform) =>
+                platform.enabled !== false &&
+                (platform.kind === 'ollama' ||
+                  Boolean(platform.apiKey?.trim()) ||
+                  /localhost|127\.0\.0\.1/.test(platform.baseUrl || ''))
+            )
             .map((platform) => ({ id: platform.id, name: platform.name, model: platform.model }))
         );
       }
@@ -409,6 +415,9 @@ export function CompanionWindow() {
               void window.bsub.companionOpenUrl?.(target);
             }}
           >
+            <button type="button" title="后退" onClick={() => void window.bsub.companionWebBack?.()}>←</button>
+            <button type="button" title="前进" onClick={() => void window.bsub.companionWebForward?.()}>→</button>
+            <button type="button" title="刷新" onClick={() => void window.bsub.companionWebReload?.()}>↻</button>
             <button
               type="button"
               title="回到起始页"
@@ -422,9 +431,9 @@ export function CompanionWindow() {
             <input
               value={address}
               onChange={(event) => setAddress(event.target.value)}
-              placeholder="搜索或输入网址，回车打开"
+              placeholder="搜索或输入网址"
             />
-            <button type="submit">打开</button>
+            <button type="submit" title="打开">↵</button>
           </form>
           <div className="companion-start">
             <div className="companion-start-title">起始页</div>
