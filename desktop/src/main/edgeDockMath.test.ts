@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampIcon, detectDockEdge, revealIcon, snapIcon } from './edgeDockMath';
+import { clampIcon, detectDockEdge, snapIcon } from './edgeDockMath';
 
 const work = { x: 0, y: 0, width: 1920, height: 1040 };
 
@@ -23,20 +23,16 @@ describe('clampIcon', () => {
 });
 
 describe('snapIcon', () => {
-  it('snaps near left edge to half-hidden', () => {
-    expect(snapIcon(4, 300, work)).toEqual({ x: -20, y: 300, edge: 'left' });
+  it('keeps the window on screen and insets the badge at the left edge', () => {
+    expect(snapIcon(4, 300, work)).toEqual({ x: 0, y: 300, edge: 'left', offsetX: -20, offsetY: 0 });
   });
-  it('snaps near bottom edge to half-hidden', () => {
-    expect(snapIcon(500, 1012, work)).toEqual({ x: 500, y: work.height - 20, edge: 'bottom' });
+  it('insets the badge at the right edge', () => {
+    expect(snapIcon(1900, 300, work)).toEqual({ x: 1880, y: 300, edge: 'right', offsetX: 20, offsetY: 0 });
+  });
+  it('insets the badge at the bottom edge', () => {
+    expect(snapIcon(500, 1030, work)).toEqual({ x: 500, y: 1000, edge: 'bottom', offsetX: 0, offsetY: 20 });
   });
   it('keeps free positions away from edges', () => {
-    expect(snapIcon(500, 400, work)).toEqual({ x: 500, y: 400, edge: null });
-  });
-});
-
-describe('revealIcon', () => {
-  it('moves half-hidden icons fully into view', () => {
-    expect(revealIcon(-20, 300, work, 'left')).toEqual({ x: 2, y: 300 });
-    expect(revealIcon(500, work.height - 20, work, 'bottom')).toEqual({ x: 500, y: work.height - 42 });
+    expect(snapIcon(500, 400, work)).toEqual({ x: 500, y: 400, edge: null, offsetX: 0, offsetY: 0 });
   });
 });

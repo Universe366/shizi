@@ -5,7 +5,6 @@ export type IconEdge = 'left' | 'right' | 'top' | 'bottom' | null;
 export const ICON_SIZE = 40;
 export const EDGE_THRESHOLD = 12;
 
-/** 主窗口是否贴住某块屏幕的左右边缘。 */
 export function detectDockEdge(bounds: RectLike, workArea: RectLike, threshold = EDGE_THRESHOLD): DockSide | null {
   if (bounds.width < 320 || bounds.height < 200) return null;
   if (bounds.y + bounds.height <= workArea.y || bounds.y >= workArea.y + workArea.height) return null;
@@ -16,7 +15,6 @@ export function detectDockEdge(bounds: RectLike, workArea: RectLike, threshold =
   return null;
 }
 
-/** 把图标限制在屏幕内（允许完全可见）。 */
 export function clampIcon(x: number, y: number, workArea: RectLike, size = ICON_SIZE): { x: number; y: number } {
   return {
     x: Math.round(Math.max(workArea.x, Math.min(workArea.x + workArea.width - size, x))),
@@ -24,38 +22,35 @@ export function clampIcon(x: number, y: number, workArea: RectLike, size = ICON_
   };
 }
 
-/** 靠近边缘时把图标吸附成“只露出一半”，否则保持自由位置。 */
+export interface Placement {
+  x: number;
+  y: number;
+  edge: IconEdge;
+  /** 图标在窗口内部再偏移多少（用于半裁切，不移动窗口） */
+  offsetX: number;
+  offsetY: number;
+}
+
+/** 吸附到最近的屏幕边缘：窗口保持完全在屏内，只把图标内容向屏幕外偏移半个身位。 */
 export function snapIcon(
   x: number,
   y: number,
   workArea: RectLike,
   size = ICON_SIZE,
-  threshold = 28
-): { x: number; y: number; edge: IconEdge } {
+  threshold = 30
+): Placement {
   const base = clampIcon(x, y, workArea, size);
-  const left = base.x - workArea.x;
-  const right = workArea.x + workArea.width - (base.x + size);
-  const top = base.y - workArea.y;
-  const bottom = workArea.y + workArea.height - (base.y + size);
-  const nearest = Math.min(left, right, top, bottom);
-  if (nearest > threshold) return { ...base, edge: null };
-  if (nearest === left) return { x: workArea.x - Math.round(size / 2), y: base.y, edge: 'left' };
-  if (nearest === right) return { x: workArea.x + workArea.width - Math.round(size / 2), y: base.y, edge: 'right' };
-  if (nearest === top) return { x: base.x, y: workArea.y - Math.round(size / 2), edge: 'top' };
-  return { x: base.x, y: workArea.y + workArea.height - Math.round(size / 2), edge: 'bottom' };
-}
-
-/** 悬停/预览时把半隐藏的图标移回屏幕内。 */
-export function revealIcon(
-  x: number,
-  y: number,
-  workArea: RectLike,
-  edge: IconEdge,
-  size = ICON_SIZE
-): { x: number; y: number } {
-  if (!edge) return { x, y };
-  if (edge === 'left') return { x: workArea.x + 2, y };
-  if (edge === 'right') return { x: workArea.x + workArea.width - size - 2, y };
-  if (edge === 'top') return { x, y: workArea.y + 2 };
-  return { x, y: workArea.y + workArea.height - size - 2 };
+  const distances = {
+    left: base.x - workArea.x,
+    right: workArea.x + workArea.width - (base.x + size),
+    top: base.y - workArea.y,
+    bottom: workArea.y + workArea.height - (base.y + size)
+  } as const;
+  const entries = Object.entries(distances) as Array<[Exclude<IconEdge, null>, number]>;
+  const [edge, distance] = entries.reduce((a, b) => (b[1] < a[1] ? b : a));
+  if (distance > threshold) return { ...base, edge: null, offsetX: 0, offsetY: 0 };
+  if (edge === 'left') return { x: workArea.x, y: base.y, edge, offsetX: -size / 2, offsetY: 0 };
+  if (edge === 'right') return { x: workArea.x + workArea.width - size, y: base.y, edge, offsetX: size / 2, offsetY: 0 };
+  if (edge === 'top') return { x: base.x, y: workArea.y, edge, offsetX: 0, offsetY: -size / 2 };
+  return { x: base.x, y: workArea.y + workArea.height - size, edge, offsetX: 0, offsetY: size / 2 };
 }

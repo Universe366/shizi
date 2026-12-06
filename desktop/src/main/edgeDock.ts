@@ -1,19 +1,10 @@
 import { BrowserWindow, ipcMain, screen, type Rectangle } from 'electron';
-import { writeLog } from './log';
-import {
-  clampIcon,
-  detectDockEdge,
-  ICON_SIZE,
-  revealIcon,
-  snapIcon,
-  type IconEdge
-} from './edgeDockMath';
+import { clampIcon, detectDockEdge, ICON_SIZE, snapIcon, type IconEdge } from './edgeDockMath';
 
 interface IconPosition { x: number; y: number }
 
 export interface EdgeDockOptions {
   win: BrowserWindow;
-  iconDataUrl: string;
   enabled: () => boolean;
   loadIconPosition?: () => IconPosition | null;
   saveIconPosition?: (position: IconPosition) => void;
@@ -21,27 +12,38 @@ export interface EdgeDockOptions {
 
 let active: EdgeDock | null = null;
 
-/** 供工具栏按钮调用：把主窗口收成图标。 */
 export function dockMainWindow(): void {
-  active?.dock();
+  void active?.dock();
+}
+
+function edgeOffsets(edge: IconEdge): IconPosition {
+  if (edge === 'left') return { x: -ICON_SIZE / 2, y: 0 };
+  if (edge === 'right') return { x: ICON_SIZE / 2, y: 0 };
+  if (edge === 'top') return { x: 0, y: -ICON_SIZE / 2 };
+  if (edge === 'bottom') return { x: 0, y: ICON_SIZE / 2 };
+  return { x: 0, y: 0 };
 }
 
 export class EdgeDock {
   private docked = false;
-  private peek = false;
   private savedBounds: Rectangle | null = null;
   private iconWin: BrowserWindow | null = null;
+  private previewWin: BrowserWindow | null = null;
+  private thumb = '';
   private iconPos: IconPosition = { x: 0, y: 0 };
   private iconEdge: IconEdge = null;
+  private offsets: IconPosition = { x: 0, y: 0 };
   private moveTimer: NodeJS.Timeout | null = null;
-  private peekTimer: NodeJS.Timeout | null = null;
   private dragTimer: NodeJS.Timeout | null = null;
-  private dragOffset: { x: number; y: number } | null = null;
-  private dragStart: { x: number; y: number } | null = null;
+  private fadeTimer: NodeJS.Timeout | null = null;
+  private dragOffset: IconPosition | null = null;
+  private dragStart: IconPosition | null = null;
   private dragDistance = 0;
   private readonly onMoved = () => this.scheduleCheck();
   private readonly onShow = () => {
-    if (this.docked && !this.peek) this.closeIcon(false);
+    if (!this.docked) return;
+    this.docked = false;
+    this.closeIcon();
   };
 
   constructor(private readonly options: EdgeDockOptions) {
@@ -76,39 +78,49 @@ export class EdgeDock {
     if (!win.isVisible()) return;
     const bounds = win.getBounds();
     const display = screen.getDisplayMatching(bounds);
-    const side = detectDockEdge(bounds, display.workArea);
-    if (!side) return;
-    this.dock();
+    if (!detectDockEdge(bounds, display.workArea)) return;
+    void this.dock();
   }
 
-  /** 手动或自动收起：隐藏主窗口，显示图标。 */
-  dock(): void {
+  async dock(): Promise<void> {
     if (this.docked) return;
     const win = this.options.win;
+    if (win.isDestroyed()) return;
     this.savedBounds = win.getBounds();
-    win.hide();
-    this.docked = true;
-    this.peek = false;
     const display = screen.getDisplayMatching(this.savedBounds);
     const fallback = {
       x: display.workArea.x + display.workArea.width - ICON_SIZE - 8,
-      y: display.workArea.y + 120
+      y: display.workArea.y + 140
     };
-    const pos = this.iconPos.x || this.iconPos.y ? this.iconPos : fallback;
-    const snapped = snapIcon(pos.x, pos.y, display.workArea);
-    this.iconPos = { x: snapped.x, y: snapped.y };
-    this.iconEdge = snapped.edge;
-    this.showIcon();
+    const base = this.iconPos.x || this.iconPos.y ? this.iconPos : fallback;
+    const placement = snapIcon(base.x, base.y, display.workArea);
+    this.iconPos = { x: placement.x, y: placement.y };
+    this.iconEdge = placement.edge;
+    this.offsets = { x: placement.offsetX, y: placement.offsetY };
+    try {
+      const shot = await win.webContents.capturePage();
+      this.thumb = shot.resize({ width: 720 }).toDataURL();
+    } catch {
+      this.thumb = '';
+    }
+    await this.ensureIcon();
+    this.docked = true;
+    this.fadeWindow(1, 0, 170, () => {
+      if (win.isDestroyed()) return;
+      win.hide();
+      win.setOpacity(1);
+    });
   }
 
-  private showIcon(): void {
+  private async ensureIcon(): Promise<void> {
     if (this.iconWin && !this.iconWin.isDestroyed()) {
-      this.iconWin.setBounds({ ...this.boundsForIcon(), width: ICON_SIZE, height: ICON_SIZE });
+      this.iconWin.setBounds({ ...this.iconPos, width: ICON_SIZE, height: ICON_SIZE });
       this.iconWin.showInactive();
+      this.sendOffset();
       return;
     }
     const icon = new BrowserWindow({
-      ...this.boundsForIcon(),
+      ...this.iconPos,
       width: ICON_SIZE,
       height: ICON_SIZE,
       frame: false,
@@ -124,46 +136,56 @@ export class EdgeDock {
     });
     this.iconWin = icon;
     icon.setAlwaysOnTop(true, 'floating');
-    icon.loadURL(this.iconHtml()).catch(() => undefined);
-    icon.once('ready-to-show', () => icon.showInactive());
+    await icon.loadURL(this.iconHtml()).catch(() => undefined);
+    icon.showInactive();
+    this.sendOffset();
     icon.on('closed', () => {
       if (this.iconWin === icon) this.iconWin = null;
     });
   }
 
-  private boundsForIcon(): { x: number; y: number } {
-    const display = screen.getDisplayMatching({
-      x: this.iconPos.x,
-      y: this.iconPos.y,
-      width: ICON_SIZE,
-      height: ICON_SIZE
-    });
-    const snapped = snapIcon(this.iconPos.x, this.iconPos.y, display.workArea);
-    return { x: snapped.x, y: snapped.y };
+  private sendOffset(): void {
+    if (!this.iconWin || this.iconWin.isDestroyed()) return;
+    this.iconWin.webContents.send('edge-dock:offset', this.offsets);
+  }
+
+  private fadeWindow(from: number, to: number, duration: number, done: () => void): void {
+    const win = this.options.win;
+    if (this.fadeTimer) clearInterval(this.fadeTimer);
+    const start = Date.now();
+    win.setOpacity(from);
+    this.fadeTimer = setInterval(() => {
+      if (win.isDestroyed()) {
+        if (this.fadeTimer) clearInterval(this.fadeTimer);
+        this.fadeTimer = null;
+        return;
+      }
+      const t = Math.min(1, (Date.now() - start) / duration);
+      win.setOpacity(from + (to - from) * t);
+      if (t >= 1) {
+        if (this.fadeTimer) clearInterval(this.fadeTimer);
+        this.fadeTimer = null;
+        done();
+      }
+    }, 16);
   }
 
   private readonly handleHover = (event: Electron.IpcMainEvent): void => {
     if (!this.fromIcon(event) || !this.docked || this.dragTimer) return;
-    this.peek = true;
-    const display = screen.getDisplayMatching({
-      x: this.iconPos.x,
-      y: this.iconPos.y,
-      width: ICON_SIZE,
-      height: ICON_SIZE
-    });
-    const revealed = revealIcon(this.iconPos.x, this.iconPos.y, display.workArea, this.iconEdge);
-    this.iconWin?.setPosition(revealed.x, revealed.y);
-    const win = this.options.win;
-    if (this.savedBounds) win.setBounds(this.savedBounds);
-    win.showInactive();
-    this.watchCursor();
+    this.offsets = { x: 0, y: 0 };
+    this.sendOffset();
+    this.showPreview();
   };
 
   private readonly handleLeave = (event: Electron.IpcMainEvent): void => {
-    if (!this.fromIcon(event) || !this.peek) return;
-    // 预览窗口会覆盖光标所在区域，不能靠“光标是否在窗口内”判断；
-    // 移出图标一小段时间后直接收回，点击图标才会保持。
-    setTimeout(() => this.hidePreview(), 450);
+    if (!this.fromIcon(event) || !this.docked) return;
+    setTimeout(() => {
+      if (this.docked && !this.dragTimer) {
+        this.closePreview();
+        this.offsets = edgeOffsets(this.iconEdge);
+        this.sendOffset();
+      }
+    }, 180);
   };
 
   private readonly handleRestore = (event: Electron.IpcMainEvent): void => {
@@ -171,15 +193,76 @@ export class EdgeDock {
     this.restore();
   };
 
-  private readonly handlePointerDown = (event: Electron.IpcMainEvent, point: IconPosition): void => {
+  private showPreview(): void {
+    const display = screen.getDisplayMatching({
+      x: this.iconPos.x,
+      y: this.iconPos.y,
+      width: ICON_SIZE,
+      height: ICON_SIZE
+    });
+    const width = 360;
+    const height = 220;
+    let x = this.iconPos.x + ICON_SIZE + 10;
+    if (x + width > display.workArea.x + display.workArea.width) {
+      x = this.iconPos.x - width - 10;
+    }
+    x = Math.max(display.workArea.x + 8, x);
+    const y = Math.round(
+      Math.max(
+        display.workArea.y + 8,
+        Math.min(
+          display.workArea.y + display.workArea.height - height - 8,
+          this.iconPos.y + ICON_SIZE / 2 - height / 2
+        )
+      )
+    );
+    if (this.previewWin && !this.previewWin.isDestroyed()) {
+      this.previewWin.setBounds({ x, y, width, height });
+      this.previewWin.showInactive();
+      return;
+    }
+    const preview = new BrowserWindow({
+      x,
+      y,
+      width,
+      height,
+      frame: false,
+      transparent: true,
+      backgroundColor: '#00000000',
+      resizable: false,
+      movable: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      focusable: false,
+      hasShadow: false,
+      show: false,
+      webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true }
+    });
+    this.previewWin = preview;
+    preview.setAlwaysOnTop(true, 'floating');
+    void preview.loadURL(this.previewHtml()).catch(() => undefined);
+    preview.once('ready-to-show', () => preview.showInactive());
+    preview.on('closed', () => {
+      if (this.previewWin === preview) this.previewWin = null;
+    });
+  }
+
+  private closePreview(): void {
+    if (this.previewWin && !this.previewWin.isDestroyed()) this.previewWin.destroy();
+    this.previewWin = null;
+  }
+
+  private readonly handlePointerDown = (event: Electron.IpcMainEvent): void => {
     if (!this.fromIcon(event) || !this.iconWin) return;
+    this.closePreview();
+    this.offsets = { x: 0, y: 0 };
+    this.sendOffset();
     const cursor = screen.getCursorScreenPoint();
     this.dragOffset = { x: cursor.x - this.iconPos.x, y: cursor.y - this.iconPos.y };
     this.dragStart = cursor;
     this.dragDistance = 0;
     if (this.dragTimer) clearInterval(this.dragTimer);
     this.dragTimer = setInterval(() => this.dragTick(), 16);
-    void point;
   };
 
   private dragTick(): void {
@@ -191,12 +274,7 @@ export class EdgeDock {
         Math.abs(cursor.x - this.dragStart.x) + Math.abs(cursor.y - this.dragStart.y)
       );
     }
-    const display = screen.getDisplayMatching({
-      x: cursor.x,
-      y: cursor.y,
-      width: 1,
-      height: 1
-    });
+    const display = screen.getDisplayMatching({ x: cursor.x, y: cursor.y, width: 1, height: 1 });
     const next = clampIcon(cursor.x - this.dragOffset.x, cursor.y - this.dragOffset.y, display.workArea);
     this.iconPos = next;
     this.iconWin.setPosition(next.x, next.y);
@@ -219,83 +297,75 @@ export class EdgeDock {
       width: ICON_SIZE,
       height: ICON_SIZE
     });
-    const snapped = snapIcon(this.iconPos.x, this.iconPos.y, display.workArea);
-    this.iconPos = { x: snapped.x, y: snapped.y };
-    this.iconEdge = snapped.edge;
-    this.iconWin?.setPosition(snapped.x, snapped.y);
+    const placement = snapIcon(this.iconPos.x, this.iconPos.y, display.workArea);
+    this.iconPos = { x: placement.x, y: placement.y };
+    this.iconEdge = placement.edge;
+    this.offsets = { x: placement.offsetX, y: placement.offsetY };
+    this.iconWin?.setPosition(placement.x, placement.y);
+    this.sendOffset();
     this.options.saveIconPosition?.(this.iconPos);
   };
-
-  private watchCursor(): void {
-    if (this.peekTimer) clearInterval(this.peekTimer);
-    this.peekTimer = setInterval(() => this.maybeRehide(), 240);
-  }
-
-  private maybeRehide(): void {
-    if (!this.docked || !this.peek) return;
-    const icon = this.iconWin;
-    const point = screen.getCursorScreenPoint();
-    const inIcon = Boolean(icon && !icon.isDestroyed() && icon.isVisible() && contains(icon.getBounds(), point));
-    if (!inIcon) return;
-    this.hidePreview();
-  }
-
-  /** 收回悬停预览，图标回到贴边位置。 */
-  private hidePreview(): void {
-    if (!this.docked || !this.peek) return;
-    this.peek = false;
-    if (this.peekTimer) clearInterval(this.peekTimer);
-    this.peekTimer = null;
-    this.options.win.hide();
-    const display = screen.getDisplayMatching({
-      x: this.iconPos.x,
-      y: this.iconPos.y,
-      width: ICON_SIZE,
-      height: ICON_SIZE
-    });
-    const snapped = snapIcon(this.iconPos.x, this.iconPos.y, display.workArea);
-    this.iconPos = { x: snapped.x, y: snapped.y };
-    this.iconEdge = snapped.edge;
-    this.iconWin?.setPosition(snapped.x, snapped.y);
-  }
 
   private restore(): void {
     if (!this.docked) return;
     const win = this.options.win;
-    this.peek = false;
+    this.closePreview();
+    this.docked = false;
     if (this.savedBounds) win.setBounds(this.savedBounds);
+    win.setOpacity(0);
     win.show();
     win.focus();
-    this.closeIcon(true);
+    this.fadeWindow(0, 1, 170, () => undefined);
+    this.closeIcon();
   }
 
-  private closeIcon(full: boolean): void {
-    this.docked = false;
-    if (this.peekTimer) clearInterval(this.peekTimer);
-    this.peekTimer = null;
+  private closeIcon(): void {
     if (this.iconWin && !this.iconWin.isDestroyed()) this.iconWin.destroy();
     this.iconWin = null;
-    if (full) writeLog('startup.log', '[dock] restored');
   }
 
   private iconHtml(): string {
     const html = `<!doctype html><meta charset="utf-8"><style>
       html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none}
-      .wrap{position:absolute;inset:0;display:grid;place-items:center}
-      .badge{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
-        background:linear-gradient(145deg,#1b1d22,#101114);
-        box-shadow:0 4px 12px rgba(0,0,0,.28);transition:transform .12s ease}
-      .badge:hover{transform:scale(1.1)}
-      img{width:22px;height:22px;object-fit:contain;pointer-events:none}
-      </style><div class="wrap"><div class="badge" id="b"><img src="${this.options.iconDataUrl}"></div></div>
+      #s{width:${ICON_SIZE}px;height:${ICON_SIZE}px;display:grid;place-items:center;
+        transform:translate(var(--ox,0px),var(--oy,0px))}
+      #b{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+        background:linear-gradient(145deg,#5b8cff,#3568e8);color:#fff;
+        font:700 17px/1 'Microsoft YaHei',sans-serif;
+        box-shadow:0 4px 12px rgba(0,0,0,.22);transition:transform .12s ease}
+      #b:hover{transform:scale(1.08)}
+      </style><div id="s"><div id="b">拾</div></div>
       <script>
         const { ipcRenderer } = require('electron');
+        const s = document.getElementById('s');
         const b = document.getElementById('b');
+        ipcRenderer.on('edge-dock:offset', (_event, offset) => {
+          s.style.setProperty('--ox', offset.x + 'px');
+          s.style.setProperty('--oy', offset.y + 'px');
+        });
         b.addEventListener('mouseenter', () => ipcRenderer.send('edge-dock:hover'));
         b.addEventListener('mouseleave', () => ipcRenderer.send('edge-dock:leave'));
-        b.addEventListener('mousedown', (e) => { e.preventDefault(); ipcRenderer.send('edge-dock:pointer-down', { x: e.screenX, y: e.screenY }); });
+        b.addEventListener('mousedown', (event) => {
+          event.preventDefault();
+          ipcRenderer.send('edge-dock:pointer-down', { x: event.screenX, y: event.screenY });
+        });
         window.addEventListener('mouseup', () => ipcRenderer.send('edge-dock:pointer-up'));
       </script>`;
+    return 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
+  }
+
+  private previewHtml(): string {
+    const body = this.thumb
+      ? `<img src="${this.thumb}" alt="">`
+      : `<div class="empty">拾字</div>`;
+    const html = `<!doctype html><meta charset="utf-8"><style>
+      html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+      .card{width:100%;height:100%;border-radius:10px;overflow:hidden;
+        background:#101114;box-shadow:0 10px 26px rgba(0,0,0,.35);
+        border:1px solid rgba(255,255,255,.10)}
+      img{width:100%;height:100%;object-fit:cover;display:block}
+      .empty{width:100%;height:100%;display:grid;place-items:center;color:#8b90a0;font:600 15px 'Microsoft YaHei'}
+      </style><div class="card">${body}</div>`;
     return 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
   }
 
@@ -310,16 +380,9 @@ export class EdgeDock {
     ipcMain.removeListener('edge-dock:pointer-down', this.handlePointerDown);
     ipcMain.removeListener('edge-dock:pointer-up', this.handlePointerUp);
     if (this.moveTimer) clearTimeout(this.moveTimer);
-    if (this.peekTimer) clearInterval(this.peekTimer);
     if (this.dragTimer) clearInterval(this.dragTimer);
-    if (this.iconWin && !this.iconWin.isDestroyed()) this.iconWin.destroy();
-    this.iconWin = null;
+    if (this.fadeTimer) clearInterval(this.fadeTimer);
+    this.closePreview();
+    this.closeIcon();
   }
-}
-
-function contains(bounds: Rectangle, point: { x: number; y: number }): boolean {
-  return (
-    point.x >= bounds.x && point.x <= bounds.x + bounds.width &&
-    point.y >= bounds.y && point.y <= bounds.y + bounds.height
-  );
 }

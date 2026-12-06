@@ -1,4 +1,4 @@
-import { PanelLeftClose, Pin, PinOff, X } from 'lucide-react';
+import { Minimize2, Pin, PinOff, X } from 'lucide-react';
 import appIcon from '../assets/app-icon.ico';
 
 interface TitleBarProps {
@@ -60,7 +60,7 @@ export function TitleBar({
           title="收起为图标"
           onClick={onDock}
         >
-          <PanelLeftClose size={14} />
+          <Minimize2 size={14} />
         </button>
         <button
           type="button"
