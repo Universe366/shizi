@@ -205,14 +205,17 @@ function createWindow(): void {
     });
     setCompanionRestore(() => edgeDock?.restoreToMain());
     try {
-      globalShortcut.register('Control+Alt+C', () => openCompanionWindow());
-      globalShortcut.register('Control+Alt+H', () => {
+      const okC = globalShortcut.register('Control+Alt+C', () => openCompanionWindow());
+      const okH = globalShortcut.register('Control+Alt+H', () => {
         if (!edgeDock || !mainWindow) return;
         if (mainWindow.isVisible()) void edgeDock.dock();
         else edgeDock.restoreToMain();
       });
-    } catch {
-      // 快捷键被占用时忽略
+      if (!okC || !okH) {
+        writeLog('startup.log', `[hotkeys] register failed C=${okC} H=${okH}`);
+      }
+    } catch (error) {
+      writeLog('startup.log', `[hotkeys] error ${(error as Error).message}`);
     }
   }
   mainWindow.on('maximize', () => {
