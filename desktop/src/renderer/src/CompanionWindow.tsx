@@ -23,6 +23,8 @@ export function CompanionWindow() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [pages, setPages] = useState<Array<{ id: string; title: string; url: string }>>([]);
+  const [convs, setConvs] = useState<Array<{ id: number; title: string; updatedAt: number }>>([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const conversationRef = useRef<number | null>(null);
   const requestRef = useRef('');
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -44,6 +46,15 @@ export function CompanionWindow() {
         if (alive && created?.ok) conversationRef.current = created.data.id;
       }
     })();
+    void window.bsub.chatHistoryList?.(60).then((result) => {
+      if (alive && result?.ok) {
+        setConvs(
+          result.data
+            .filter((item) => item.videoKey === PORTABLE_KEY)
+            .map((item) => ({ id: item.id, title: item.title, updatedAt: item.updatedAt }))
+        );
+      }
+    });
     void window.bsub.getSettings?.().then((result) => {
       if (alive && result?.ok) setPages(result.data.settings.general.sidebarPages || []);
     });
@@ -87,6 +98,29 @@ export function CompanionWindow() {
     if (node) node.scrollTop = node.scrollHeight;
   }, [lines, stream]);
 
+  const openConversation = async (id: number) => {
+    if (requestRef.current) void window.bsub.cancelChat(requestRef.current);
+    requestRef.current = '';
+    setBusy(false);
+    setStream('');
+    setError('');
+    setHistoryOpen(false);
+    setTab('chat');
+    conversationRef.current = id;
+    const rows = await window.bsub.chatHistoryMessages?.(id);
+    if (rows?.ok) {
+      setLines(
+        rows.data
+          .filter((row: StoredChatMessage) => row.role === 'user' || row.role === 'assistant')
+          .map((row) => ({
+            role: row.role as 'user' | 'assistant',
+            text: String(row.content || ''),
+            sources: row.sources
+          }))
+      );
+    }
+  };
+
   const newChat = async () => {
     if (requestRef.current) void window.bsub.cancelChat(requestRef.current);
     requestRef.current = '';
@@ -126,11 +160,21 @@ export function CompanionWindow() {
           <button className={tab === 'chat' ? 'is-active' : ''} onClick={() => { void window.bsub.companionClosePage?.(); setTab('chat'); }}>对话</button>
           <button className={tab === 'web' ? 'is-active' : ''} onClick={() => setTab('web')}>网页</button>
         </div>
+        <button className="companion-action" title="历史随身对话" onClick={() => setHistoryOpen((value) => !value)}>历史</button>
         <button className="companion-action" title="开始新的随身对话" onClick={() => void newChat()}>新对话</button>
         <button className="companion-action" title="展开主窗口" onClick={() => void window.bsub.companionRestoreMain?.()}>展开</button>
         <button className="companion-close" title="关闭" onClick={() => void window.bsub.companionClose?.()}>×</button>
       </header>
-      {tab === 'chat' ? (
+      {historyOpen ? (
+        <div className="companion-history">
+          {convs.length ? convs.map((item) => (
+            <button key={item.id} className="companion-history-item" onClick={() => void openConversation(item.id)}>
+              <span>{item.title || '随身对话'}</span>
+              <small>{new Date(item.updatedAt).toLocaleString()}</small>
+            </button>
+          )) : <div className="companion-empty">还没有历史对话</div>}
+        </div>
+      ) : tab === 'chat' ? (
         <div className="companion-chat">
           <div className="companion-lines" ref={listRef}>
             {lines.map((line, index) => (
