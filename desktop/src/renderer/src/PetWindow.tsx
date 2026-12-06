@@ -214,6 +214,7 @@ export function PetWindow() {
   const shotBusyRef = useRef(false);
   const [selection, setSelection] = useState<{ text: string; title: string } | null>(null);
   const requestRef = useRef('');
+  const conversationRef = useRef<number | null>(null);
   const withImageRef = useRef(false);
   const happyTimer = useRef<number | null>(null);
   const lastActive = useRef(Date.now());
@@ -467,6 +468,15 @@ export function PetWindow() {
           ...(event.webError ? { webNotice: event.webError } : {})
         }
       ]);
+      if (conversationRef.current) {
+        void window.bsub.chatHistoryAppend?.(conversationRef.current, {
+          role: 'assistant',
+          content: finalText,
+          ...(sources.length ? { sources } : {}),
+          ...(event.webEngine ? { webEngine: event.webEngine } : {}),
+          ...(event.webError ? { webNotice: event.webError } : {})
+        });
+      }
       setEmotion('happy');
       if (speak && finalText) {
         void speakText(finalText);
@@ -492,6 +502,46 @@ export function PetWindow() {
   shotHandler.current = (result) => {
     void handleShotResult(result);
   };
+
+  // 随身会话：桌宠的问答写入统一会话库，主窗口的对话列表可以接着看。
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const latest = await window.bsub.chatHistoryLatest?.('__pet__');
+        if (!alive) return;
+        if (latest?.ok && latest.data) {
+          conversationRef.current = latest.data.id;
+          const rows = await window.bsub.chatHistoryMessages?.(latest.data.id);
+          if (alive && rows?.ok && rows.data.length) {
+            setHistory(
+              rows.data
+                .filter((row) => row.role === 'user' || row.role === 'assistant')
+                .slice(-30)
+                .map((row) => ({
+                  role: row.role as 'user' | 'assistant',
+                  text: String(row.content || ''),
+                  ...(row.sources?.length ? { sources: row.sources } : {}),
+                  ...(row.webEngine ? { webEngine: row.webEngine } : {}),
+                  ...(row.webNotice ? { webNotice: row.webNotice } : {})
+                }))
+            );
+          }
+          return;
+        }
+        const created = await window.bsub.chatHistoryCreate?.({
+          title: '随身对话',
+          videoKey: '__pet__'
+        });
+        if (alive && created?.ok) conversationRef.current = created.data.id;
+      } catch {
+        // 会话库不可用时退回本地历史
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // 关掉桌宠时别让请求继续烧 token
   useEffect(
@@ -665,6 +715,12 @@ export function PetWindow() {
       ...items,
       { role: 'user', text: quoted ? `${value}（含选中内容）` : value }
     ]);
+    if (conversationRef.current) {
+      void window.bsub.chatHistoryAppend?.(conversationRef.current, {
+        role: 'user',
+        content
+      });
+    }
     setSelection(null);
     const requestId = `pet-${Date.now()}`;
     requestRef.current = requestId;
@@ -689,6 +745,7 @@ export function PetWindow() {
       }
       const started = await window.bsub.chat({
         requestId,
+        conversationId: conversationRef.current || undefined,
         info,
         lines: [],
         messages: [...contextMessages, message],
@@ -904,6 +961,13 @@ export function PetWindow() {
     setError('');
     setBusy(false);
     setEmotion('idle');
+    conversationRef.current = null;
+    void window.bsub
+      .chatHistoryCreate?.({ title: '随身对话', videoKey: '__pet__' })
+      .then((created) => {
+        if (created?.ok) conversationRef.current = created.data.id;
+      })
+      .catch(() => undefined);
     sentMessages.current = [];
     recallIndex.current = -1;
     lastAsk.current = null;
