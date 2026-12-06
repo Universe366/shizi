@@ -239,6 +239,7 @@
   "pet:begin-drag",
   "pet:blur",
   "pet:body-rect",
+  "pet:dock-event",
   "pet:drop",
   "pet:end-drag",
   "pet:flipped",

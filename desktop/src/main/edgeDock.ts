@@ -26,6 +26,10 @@ export interface EdgeDockOptions {
 
 let active: EdgeDock | null = null;
 
+export function dispatchPetDockEvent(event: Electron.IpcMainEvent, type: string): void {
+  active?.handleDockEvent(event, type);
+}
+
 export function dockMainWindow(): void {
   void active?.dock();
 }
@@ -73,7 +77,6 @@ export class EdgeDock {
     ipcMain.on('edge-dock:leave', this.handleLeave);
     ipcMain.on('edge-dock:restore', this.handleRestore);
     ipcMain.on('edge-dock:pointer-down', this.handlePointerDown);
-    ipcMain.on('pet:dock-event', this.handleDockEvent);
     ipcMain.on('edge-dock:pointer-up', this.handlePointerUp);
     const saved = options.loadIconPosition?.();
     if (saved) this.iconPos = saved;
@@ -221,12 +224,13 @@ export class EdgeDock {
     this.activate();
   };
 
-  private readonly handleDockEvent = (
+  readonly handleDockEvent = (
     event: Electron.IpcMainEvent,
     type: string,
     _payload?: unknown
   ): void => {
-    if (!this.fromIcon(event)) return;
+    const ok = this.fromIcon(event);
+    if (!ok) return;
     if (type === 'hover') this.handleHover(event);
     else if (type === 'leave') this.handleLeave(event);
     else if (type === 'pointer-down') this.handlePointerDown(event);
@@ -459,7 +463,6 @@ export class EdgeDock {
     ipcMain.removeListener('edge-dock:leave', this.handleLeave);
     ipcMain.removeListener('edge-dock:restore', this.handleRestore);
     ipcMain.removeListener('edge-dock:pointer-down', this.handlePointerDown);
-    ipcMain.removeListener('pet:dock-event', this.handleDockEvent);
     ipcMain.removeListener('edge-dock:pointer-up', this.handlePointerUp);
     if (this.moveTimer) clearTimeout(this.moveTimer);
     if (this.dragTimer) clearInterval(this.dragTimer);
