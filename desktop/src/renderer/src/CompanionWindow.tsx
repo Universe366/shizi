@@ -3,6 +3,7 @@ import type { AiPlatform, ChatConversation, ChatMessage, PageInfo, StoredChatMes
 import { Markdown } from './components/Markdown';
 import { ChatHistoryPanel } from './components/ChatHistoryPanel';
 import { ChatModelPicker, type ModelRef } from './components/ChatModelPicker';
+import { ChatMessageList } from './components/ChatMessageList';
 
 const PORTABLE_KEY = '__pet__';
 
@@ -319,39 +320,26 @@ export function CompanionWindow() {
                 </div>
               </div>
             ) : null}
-            {lines.map((line, index) => (
-              <div key={index} className={`companion-line ${line.role}`}>
-                {line.role === 'assistant' ? (
-                  <>
-                    <Markdown content={line.text} citations={line.sources} />
-                    <div className="companion-msg-actions">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void navigator.clipboard?.writeText(line.text);
-                        }}
-                      >
-                        复制
-                      </button>
-                      {index === lines.length - 1 ? (
-                        <button type="button" onClick={() => void regenerate()}>重新生成</button>
-                      ) : null}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <span>{line.text}</span>
-                    {line.images?.length ? (
-                      <div className="companion-attachments">
-                        {line.images.map((src, imageIndex) => (
-                          <img key={imageIndex} src={src} alt="" />
-                        ))}
-                      </div>
-                    ) : null}
-                  </>
-                )}
-              </div>
-            ))}
+            <ChatMessageList
+              messages={lines.map((line) => ({
+                role: line.role,
+                content: line.text,
+                ...(line.images?.length ? { images: line.images } : {}),
+                ...(line.sources?.length ? { sources: line.sources } : {})
+              }))}
+              contextStart={null}
+              highlightIndex={null}
+              detailsIndex={null}
+              expandReasoning={false}
+              onDetails={() => undefined}
+              onFavorite={() => undefined}
+              onSpeak={() => undefined}
+              onCopy={(text) => void navigator.clipboard?.writeText(text)}
+              onQuote={() => undefined}
+              onBranch={() => undefined}
+              onRegenerate={() => void regenerate()}
+              onEdit={() => undefined}
+            />
             {stream ? (
               <div className="companion-line assistant">
                 <Markdown content={stream} />
