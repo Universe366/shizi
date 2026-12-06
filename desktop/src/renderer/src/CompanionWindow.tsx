@@ -212,6 +212,27 @@ export function CompanionWindow() {
       ) : tab === 'chat' ? (
         <div className="companion-chat">
           <div className="companion-lines" ref={listRef}>
+            {lines.length === 0 && !stream ? (
+              <div className="companion-welcome">
+                <div className="companion-logo">拾</div>
+                <div className="companion-welcome-title">随身助手</div>
+                <div className="companion-welcome-sub">问一句、解释选中、看屏幕，都可以</div>
+                <div className="companion-suggestions">
+                  {['帮我总结一下当前页面', '解释一个概念', '用三句话讲讲这个视频'].map((text) => (
+                    <button
+                      key={text}
+                      type="button"
+                      onClick={() => {
+                        setInput(text);
+                        inputRef.current?.focus();
+                      }}
+                    >
+                      {text}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
             {lines.map((line, index) => (
               <div key={index} className={`companion-line ${line.role}`}>
                 {line.role === 'assistant' ? (

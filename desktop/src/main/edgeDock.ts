@@ -1,4 +1,4 @@
-import { BrowserWindow, ipcMain, screen, type Rectangle } from 'electron';
+import { BrowserWindow, Menu, ipcMain, screen, type Rectangle } from 'electron';
 import { clampIcon, detectDockEdge, ICON_SIZE, snapIcon, type IconEdge } from './edgeDockMath';
 
 interface IconPosition { x: number; y: number }
@@ -14,6 +14,8 @@ export interface EdgeDockOptions {
   onDockChange?: (docked: boolean) => void;
   /** 点击图标时执行（默认恢复主窗口）；用于打开随身窗口。 */
   onActivate?: () => void;
+  /** 右键菜单里的「隐藏贴边图标」。 */
+  onHideIcon?: () => void;
   /** 外部徽标窗口（桌宠窗口）；提供后不再创建独立图标窗口。 */
   dockSurface?: {
     show: (x: number, y: number, offset: IconPosition) => Promise<Electron.WebContents | null>;
@@ -77,10 +79,20 @@ export class EdgeDock {
     ipcMain.on('edge-dock:leave', this.handleLeave);
     ipcMain.on('edge-dock:restore', this.handleRestore);
     ipcMain.on('edge-dock:pointer-down', this.handlePointerDown);
+    ipcMain.on('edge-dock:context-menu', this.handleContextMenu);
     ipcMain.on('edge-dock:pointer-up', this.handlePointerUp);
     const saved = options.loadIconPosition?.();
     if (saved) {
-      this.iconPos = saved;
+      const areas = screen.getAllDisplays().map((display) => display.workArea);
+      const area =
+        areas.find(
+          (item) =>
+            saved.x >= item.x - ICON_SIZE &&
+            saved.x <= item.x + item.width &&
+            saved.y >= item.y - ICON_SIZE &&
+            saved.y <= item.y + item.height
+        ) || screen.getPrimaryDisplay().workArea;
+      this.iconPos = clampIcon(saved.x, saved.y, area);
     } else {
       const area = screen.getPrimaryDisplay().workArea;
       this.iconPos = {
@@ -245,6 +257,25 @@ export class EdgeDock {
     else if (type === 'leave') this.handleLeave(event);
     else if (type === 'pointer-down') this.handlePointerDown(event);
     else if (type === 'pointer-up') this.handlePointerUp(event);
+  };
+
+  private readonly handleContextMenu = (event: Electron.IpcMainEvent): void => {
+    if (!this.fromIcon(event)) return;
+    const win = this.options.win;
+    const visible = Boolean(win && !win.isDestroyed() && win.isVisible() && !this.docked);
+    const menu = Menu.buildFromTemplate([
+      { label: '打开随身窗口', click: () => this.options.onActivate?.() },
+      {
+        label: visible ? '收起主窗口' : '展开主窗口',
+        click: () => {
+          if (visible) void this.dock();
+          else this.restoreToMain();
+        }
+      },
+      { type: 'separator' },
+      { label: '隐藏贴边图标', click: () => this.options.onHideIcon?.() }
+    ]);
+    menu.popup({ window: this.iconWin && !this.iconWin.isDestroyed() ? this.iconWin : undefined });
   };
 
   private activate(): void {
@@ -447,6 +478,10 @@ export class EdgeDock {
         });
         b.addEventListener('mouseenter', () => ipcRenderer.send('edge-dock:hover'));
         b.addEventListener('mouseleave', () => ipcRenderer.send('edge-dock:leave'));
+        b.addEventListener('contextmenu', (event) => {
+          event.preventDefault();
+          ipcRenderer.send('edge-dock:context-menu');
+        });
         b.addEventListener('mousedown', (event) => {
           event.preventDefault();
           ipcRenderer.send('edge-dock:pointer-down', { x: event.screenX, y: event.screenY });
@@ -480,6 +515,7 @@ export class EdgeDock {
     ipcMain.removeListener('edge-dock:leave', this.handleLeave);
     ipcMain.removeListener('edge-dock:restore', this.handleRestore);
     ipcMain.removeListener('edge-dock:pointer-down', this.handlePointerDown);
+    ipcMain.removeListener('edge-dock:context-menu', this.handleContextMenu);
     ipcMain.removeListener('edge-dock:pointer-up', this.handlePointerUp);
     if (this.moveTimer) clearTimeout(this.moveTimer);
     if (this.dragTimer) clearInterval(this.dragTimer);

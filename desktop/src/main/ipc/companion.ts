@@ -33,7 +33,7 @@ export function registerCompanionIpc(sidebarWeb: SidebarWebManager): void {
     const win = getCompanionWindow();
     if (!win) return null;
     const [width, height] = win.getContentSize();
-    return { x: 0, y: 84, width, height: Math.max(0, height - 84) };
+    return { x: 0, y: 92, width, height: Math.max(0, height - 92) };
   };
 
   ipcMain.handle('companion:open-url', (_event, raw: string) => {
@@ -69,7 +69,7 @@ export function registerCompanionIpc(sidebarWeb: SidebarWebManager): void {
       if (!page) return fail('找不到这个侧栏网页');
       const bounds = () => {
         const [width, height] = win.getContentSize();
-        return { x: 0, y: 84, width, height: Math.max(0, height - 84) };
+        return { x: 0, y: 92, width, height: Math.max(0, height - 92) };
       };
       sidebarWeb.showExternal(win, page, bounds());
       if (resizeHandler) win.removeListener('resize', resizeHandler);

@@ -195,11 +195,23 @@ function createWindow(): void {
         saveSettings(settings);
       },
       petTheme: () => String(loadSettings().general.petTheme || 'sakura'),
-      onActivate: () => openCompanionWindow()
+      onActivate: () => openCompanionWindow(),
+      onHideIcon: () => {
+        const settings = loadSettings();
+        settings.general.edgeDock = false;
+        saveSettings(settings);
+        edgeDock?.dispose();
+        edgeDock = null;
+      }
     });
     setCompanionRestore(() => edgeDock?.restoreToMain());
     try {
       globalShortcut.register('Control+Alt+C', () => openCompanionWindow());
+      globalShortcut.register('Control+Alt+H', () => {
+        if (!edgeDock || !mainWindow) return;
+        if (mainWindow.isVisible()) void edgeDock.dock();
+        else edgeDock.restoreToMain();
+      });
     } catch {
       // 快捷键被占用时忽略
     }
@@ -522,6 +534,7 @@ app
 app.on('before-quit', () => {
   try {
     globalShortcut.unregister('Control+Alt+C');
+    globalShortcut.unregister('Control+Alt+H');
   } catch {
     // ignore
   }
