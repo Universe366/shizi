@@ -13,7 +13,7 @@ function desktopInfo(): PageInfo {
   } as PageInfo;
 }
 
-interface Line { role: 'user' | 'assistant'; text: string; sources?: WebReference[] }
+interface Line { role: 'user' | 'assistant'; text: string; sources?: WebReference[]; images?: string[] }
 
 export function CompanionWindow() {
   const [tab, setTab] = useState<'chat' | 'web'>('chat');
@@ -25,6 +25,11 @@ export function CompanionWindow() {
   const [pages, setPages] = useState<Array<{ id: string; title: string; url: string }>>([]);
   const [convs, setConvs] = useState<Array<{ id: number; title: string; updatedAt: number }>>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [images, setImages] = useState<string[]>([]);
+  const [webOn, setWebOn] = useState(false);
+  const [platforms, setPlatforms] = useState<Array<{ id: string; name: string; model: string }>>([]);
+  const [override, setOverride] = useState<{ platformId: string; model: string } | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
   const conversationRef = useRef<number | null>(null);
   const requestRef = useRef('');
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -56,7 +61,14 @@ export function CompanionWindow() {
       }
     });
     void window.bsub.getSettings?.().then((result) => {
-      if (alive && result?.ok) setPages(result.data.settings.general.sidebarPages || []);
+      if (alive && result?.ok) {
+        setPages(result.data.settings.general.sidebarPages || []);
+        setPlatforms(
+          result.data.settings.ai.platforms
+            .filter((platform) => platform.enabled !== false)
+            .map((platform) => ({ id: platform.id, name: platform.name, model: platform.model }))
+        );
+      }
     });
     return () => { alive = false; };
   }, []);
@@ -115,7 +127,8 @@ export function CompanionWindow() {
           .map((row) => ({
             role: row.role as 'user' | 'assistant',
             text: String(row.content || ''),
-            sources: row.sources
+            sources: row.sources,
+            images: row.images
           }))
       );
     }
@@ -145,10 +158,34 @@ export function CompanionWindow() {
     setBusy(true);
     setError('');
     setInput('');
-    setLines((items) => [...items, { role: 'user', text }]);
-    if (conversationRef.current) void window.bsub.chatHistoryAppend?.(conversationRef.current, { role: 'user', content: text });
-    const messages: ChatMessage[] = [...lines.slice(-6).map((line) => ({ role: line.role, content: line.text })), { role: 'user', content: text }];
-    const started = await window.bsub.chat({ requestId, info: desktopInfo(), lines: [], messages, conversationId: conversationRef.current || undefined, surface: 'pet' });
+    const sendingImages = [...images];
+    setLines((items) => [
+      ...items,
+      { role: 'user', text, ...(sendingImages.length ? { images: sendingImages } : {}) }
+    ]);
+    setImages([]);
+    if (conversationRef.current) {
+      void window.bsub.chatHistoryAppend?.(conversationRef.current, {
+        role: 'user',
+        content: text,
+        images: sendingImages
+      });
+    }
+    const messages: ChatMessage[] = [
+      ...lines.slice(-6).map((line) => ({ role: line.role, content: line.text })),
+      { role: 'user', content: text, ...(sendingImages.length ? { images: sendingImages } : {}) }
+    ];
+    const started = await window.bsub.chat({
+      requestId,
+      info: desktopInfo(),
+      lines: [],
+      messages,
+      conversationId: conversationRef.current || undefined,
+      surface: 'pet',
+      webMode: webOn ? 'auto' : 'off',
+      platformId: override?.platformId,
+      model: override?.model
+    });
     if (!started.ok) { setBusy(false); setError(started.error); }
   };
 
@@ -182,7 +219,16 @@ export function CompanionWindow() {
                 {line.role === 'assistant' ? (
                   <Markdown content={line.text} citations={line.sources} />
                 ) : (
-                  line.text
+                  <>
+                    <span>{line.text}</span>
+                    {line.images?.length ? (
+                      <div className="companion-attachments">
+                        {line.images.map((src, imageIndex) => (
+                          <img key={imageIndex} src={src} alt="" />
+                        ))}
+                      </div>
+                    ) : null}
+                  </>
                 )}
               </div>
             ))}
@@ -194,6 +240,60 @@ export function CompanionWindow() {
             {error ? <div className="companion-error">{error}</div> : null}
           </div>
           <div className="companion-input">
+            <div className="companion-tools">
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                onChange={(event) => {
+                  const files = [...(event.target.files || [])].slice(0, 3 - images.length);
+                  event.target.value = '';
+                  for (const file of files) {
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      const src = String(reader.result || '');
+                      if (src) setImages((items) => (items.length >= 3 ? items : [...items, src]));
+                    };
+                    reader.readAsDataURL(file);
+                  }
+                }}
+              />
+              <button type="button" onClick={() => fileRef.current?.click()} disabled={images.length >= 3}>图片</button>
+              <button type="button" className={webOn ? 'is-active' : ''} onClick={() => setWebOn((value) => !value)}>
+                联网
+              </button>
+              <select
+                value={override?.platformId || ''}
+                onChange={(event) => {
+                  const id = event.target.value;
+                  if (!id) {
+                    setOverride(null);
+                    return;
+                  }
+                  const platform = platforms.find((item) => item.id === id);
+                  if (platform) setOverride({ platformId: platform.id, model: platform.model });
+                }}
+              >
+                <option value="">默认模型</option>
+                {platforms.map((platform) => (
+                  <option key={platform.id} value={platform.id}>
+                    {platform.name} · {platform.model}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {images.length ? (
+              <div className="companion-previews">
+                {images.map((src, index) => (
+                  <div key={index} className="companion-preview">
+                    <img src={src} alt="" />
+                    <button type="button" onClick={() => setImages((items) => items.filter((_, i) => i !== index))}>×</button>
+                  </div>
+                ))}
+              </div>
+            ) : null}
             <textarea
               ref={inputRef}
               value={input}
