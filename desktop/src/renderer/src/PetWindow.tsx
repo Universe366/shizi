@@ -1285,8 +1285,6 @@ ${result.data.text}`
           height: 40,
           display: 'grid',
           placeItems: 'center',
-          transform: `translate(${dockOffset.x}px, ${dockOffset.y}px)`,
-          transition: 'transform 120ms ease',
           userSelect: 'none'
         }}
         onMouseEnter={() => window.bsub.petDockEvent?.('hover')}
@@ -1297,6 +1295,12 @@ ${result.data.text}`
         }}
         onMouseUp={() => window.bsub.petDockEvent?.('pointer-up')}
       >
+        <div
+          style={{
+            transform: `translate(${dockOffset.x}px, ${dockOffset.y}px)`,
+            transition: 'transform 120ms ease'
+          }}
+        >
         <div
           style={{
             width: 34,
@@ -1353,6 +1357,7 @@ ${result.data.text}`
               }}
             />
           </div>
+        </div>
         </div>
       </div>
     );

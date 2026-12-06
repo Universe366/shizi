@@ -24,13 +24,13 @@ describe('clampIcon', () => {
 
 describe('snapIcon', () => {
   it('keeps the window on screen and insets the badge at the left edge', () => {
-    expect(snapIcon(4, 300, work)).toEqual({ x: 0, y: 300, edge: 'left', offsetX: -20, offsetY: 0 });
+    expect(snapIcon(4, 300, work)).toEqual({ x: 0, y: 300, edge: 'left', offsetX: 0, offsetY: 0 });
   });
   it('insets the badge at the right edge', () => {
-    expect(snapIcon(1900, 300, work)).toEqual({ x: 1880, y: 300, edge: 'right', offsetX: 20, offsetY: 0 });
+    expect(snapIcon(1900, 300, work)).toEqual({ x: 1880, y: 300, edge: 'right', offsetX: 0, offsetY: 0 });
   });
   it('insets the badge at the bottom edge', () => {
-    expect(snapIcon(500, 1030, work)).toEqual({ x: 500, y: 1000, edge: 'bottom', offsetX: 0, offsetY: 20 });
+    expect(snapIcon(500, 1030, work)).toEqual({ x: 500, y: 1000, edge: 'bottom', offsetX: 0, offsetY: 0 });
   });
   it('keeps free positions away from edges', () => {
     expect(snapIcon(500, 400, work)).toEqual({ x: 500, y: 400, edge: null, offsetX: 0, offsetY: 0 });

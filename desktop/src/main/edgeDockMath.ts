@@ -49,8 +49,9 @@ export function snapIcon(
   const entries = Object.entries(distances) as Array<[Exclude<IconEdge, null>, number]>;
   const [edge, distance] = entries.reduce((a, b) => (b[1] < a[1] ? b : a));
   if (distance > threshold) return { ...base, edge: null, offsetX: 0, offsetY: 0 };
-  if (edge === 'left') return { x: workArea.x, y: base.y, edge, offsetX: -size / 2, offsetY: 0 };
-  if (edge === 'right') return { x: workArea.x + workArea.width - size, y: base.y, edge, offsetX: size / 2, offsetY: 0 };
-  if (edge === 'top') return { x: base.x, y: workArea.y, edge, offsetX: 0, offsetY: -size / 2 };
-  return { x: base.x, y: workArea.y + workArea.height - size, edge, offsetX: 0, offsetY: size / 2 };
+  // 贴边但完全可见：屏幕边缘会吞掉点击，半隐藏只剩一条，实际很难点中。
+  if (edge === 'left') return { x: workArea.x, y: base.y, edge, offsetX: 0, offsetY: 0 };
+  if (edge === 'right') return { x: workArea.x + workArea.width - size, y: base.y, edge, offsetX: 0, offsetY: 0 };
+  if (edge === 'top') return { x: base.x, y: workArea.y, edge, offsetX: 0, offsetY: 0 };
+  return { x: base.x, y: workArea.y + workArea.height - size, edge, offsetX: 0, offsetY: 0 };
 }

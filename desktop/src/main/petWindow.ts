@@ -394,7 +394,11 @@ export async function showPetDock(
   }
   win.setBounds({ x: Math.round(x), y: Math.round(y), width: 40, height: 40 });
   win.setAlwaysOnTop(true, 'screen-saver');
-  win.showInactive();
+  win.setIgnoreMouseEvents(false);
+  win.setFocusable(true);
+  win.show();
+  win.moveTop();
+  win.focus();
   const send = () => {
     if (win.isDestroyed()) return;
     win.webContents.send('pet:dock', { enabled: true, offset });
