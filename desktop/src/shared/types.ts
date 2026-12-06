@@ -1374,6 +1374,8 @@ export interface AppSettings {
     edgeDock?: boolean;
     /** 贴边图标的最后一次位置（屏幕坐标） */
     edgeDockIcon?: { x: number; y: number };
+    /** 随身窗口最后一次位置与大小 */
+    companionBounds?: { x: number; y: number; width: number; height: number };
     /** 网页内选中文字时显示解释/翻译/总结工具条 */
     selectionToolbar: boolean;
     /** 桌面宠物悬浮窗 */

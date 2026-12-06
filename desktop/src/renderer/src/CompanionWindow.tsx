@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import './companion.css';
-import type { ChatMessage, PageInfo, StoredChatMessage } from '../../shared/types';
+import type { ChatMessage, PageInfo, StoredChatMessage, WebReference } from '../../shared/types';
+import { Markdown } from './components/Markdown';
 
 const PORTABLE_KEY = '__pet__';
 
@@ -12,7 +13,7 @@ function desktopInfo(): PageInfo {
   } as PageInfo;
 }
 
-interface Line { role: 'user' | 'assistant'; text: string }
+interface Line { role: 'user' | 'assistant'; text: string; sources?: WebReference[] }
 
 export function CompanionWindow() {
   const [tab, setTab] = useState<'chat' | 'web'>('chat');
@@ -25,6 +26,7 @@ export function CompanionWindow() {
   const conversationRef = useRef<number | null>(null);
   const requestRef = useRef('');
   const listRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -35,7 +37,7 @@ export function CompanionWindow() {
         conversationRef.current = latest.data.id;
         const rows = await window.bsub.chatHistoryMessages?.(latest.data.id);
         if (alive && rows?.ok) {
-          setLines(rows.data.filter((r: StoredChatMessage) => r.role === 'user' || r.role === 'assistant').map((r) => ({ role: r.role as 'user' | 'assistant', text: String(r.content || '') })));
+          setLines(rows.data.filter((r: StoredChatMessage) => r.role === 'user' || r.role === 'assistant').map((r) => ({ role: r.role as 'user' | 'assistant', text: String(r.content || ''), sources: r.sources })));
         }
       } else {
         const created = await window.bsub.chatHistoryCreate?.({ title: '随身对话', videoKey: PORTABLE_KEY });
@@ -55,7 +57,7 @@ export function CompanionWindow() {
       requestRef.current = '';
       setBusy(false);
       setStream('');
-      setLines((items) => [...items, { role: 'assistant', text: event.text }]);
+      setLines((items) => [...items, { role: 'assistant', text: event.text, sources: event.references }]);
       if (conversationRef.current) void window.bsub.chatHistoryAppend?.(conversationRef.current, { role: 'assistant', content: event.text });
     });
     const offError = window.bsub.onChatError((event) => {
@@ -69,9 +71,33 @@ export function CompanionWindow() {
   }, []);
 
   useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') void window.bsub.companionClose?.();
+    };
+    window.addEventListener('keydown', onKey);
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 120);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  useEffect(() => {
     const node = listRef.current;
     if (node) node.scrollTop = node.scrollHeight;
   }, [lines, stream]);
+
+  const newChat = async () => {
+    if (requestRef.current) void window.bsub.cancelChat(requestRef.current);
+    requestRef.current = '';
+    setBusy(false);
+    setStream('');
+    setError('');
+    setLines([]);
+    conversationRef.current = null;
+    const created = await window.bsub.chatHistoryCreate?.({ title: '随身对话', videoKey: PORTABLE_KEY });
+    if (created?.ok) conversationRef.current = created.data.id;
+  };
 
   const send = async () => {
     const text = input.trim();
@@ -100,6 +126,7 @@ export function CompanionWindow() {
           <button className={tab === 'chat' ? 'is-active' : ''} onClick={() => { void window.bsub.companionClosePage?.(); setTab('chat'); }}>对话</button>
           <button className={tab === 'web' ? 'is-active' : ''} onClick={() => setTab('web')}>网页</button>
         </div>
+        <button className="companion-action" title="开始新的随身对话" onClick={() => void newChat()}>新对话</button>
         <button className="companion-action" title="展开主窗口" onClick={() => void window.bsub.companionRestoreMain?.()}>展开</button>
         <button className="companion-close" title="关闭" onClick={() => void window.bsub.companionClose?.()}>×</button>
       </header>
@@ -107,13 +134,24 @@ export function CompanionWindow() {
         <div className="companion-chat">
           <div className="companion-lines" ref={listRef}>
             {lines.map((line, index) => (
-              <div key={index} className={`companion-line ${line.role}`}>{line.text}</div>
+              <div key={index} className={`companion-line ${line.role}`}>
+                {line.role === 'assistant' ? (
+                  <Markdown content={line.text} citations={line.sources} />
+                ) : (
+                  line.text
+                )}
+              </div>
             ))}
-            {stream ? <div className="companion-line assistant">{stream}</div> : null}
+            {stream ? (
+              <div className="companion-line assistant">
+                <Markdown content={stream} />
+              </div>
+            ) : null}
             {error ? <div className="companion-error">{error}</div> : null}
           </div>
           <div className="companion-input">
             <textarea
+              ref={inputRef}
               value={input}
               placeholder="随手问一句…"
               onChange={(event) => setInput(event.target.value)}
@@ -121,7 +159,21 @@ export function CompanionWindow() {
                 if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send(); }
               }}
             />
-            <button onClick={() => void send()} disabled={busy || !input.trim()}>{busy ? '…' : '发送'}</button>
+            {busy ? (
+              <button
+                className="companion-stop"
+                onClick={() => {
+                  if (requestRef.current) void window.bsub.cancelChat(requestRef.current);
+                  requestRef.current = '';
+                  setBusy(false);
+                  setStream('');
+                }}
+              >
+                停止
+              </button>
+            ) : (
+              <button onClick={() => void send()} disabled={!input.trim()}>发送</button>
+            )}
           </div>
         </div>
       ) : (

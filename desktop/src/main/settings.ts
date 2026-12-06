@@ -989,6 +989,21 @@ function normalize(input: unknown): AppSettings {
     base.general.forceAvc = raw.general.forceAvc === true;
     base.general.bilibiliCompat = raw.general.bilibiliCompat === true;
     base.general.edgeDock = raw.general.edgeDock !== false;
+    const companionBounds = raw.general.companionBounds;
+    if (
+      companionBounds &&
+      Number.isFinite(companionBounds.x) &&
+      Number.isFinite(companionBounds.y) &&
+      Number.isFinite(companionBounds.width) &&
+      Number.isFinite(companionBounds.height)
+    ) {
+      base.general.companionBounds = {
+        x: Math.round(companionBounds.x),
+        y: Math.round(companionBounds.y),
+        width: Math.round(companionBounds.width),
+        height: Math.round(companionBounds.height)
+      };
+    }
     const dockIcon = raw.general.edgeDockIcon;
     if (dockIcon && Number.isFinite(dockIcon.x) && Number.isFinite(dockIcon.y)) {
       base.general.edgeDockIcon = { x: Math.round(dockIcon.x), y: Math.round(dockIcon.y) };

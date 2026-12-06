@@ -285,7 +285,13 @@ export class SidebarWebManager {
     } catch {
       // 窗口关闭时忽略
     }
-    if (!this.win.isDestroyed() && this.visible && this.lastBounds && this.activeId === entry.id) {
+    if (
+      !this.win.isDestroyed() &&
+      this.win.isVisible() &&
+      this.visible &&
+      this.lastBounds &&
+      this.activeId === entry.id
+    ) {
       try {
         this.win.contentView.addChildView(entry.view);
         entry.view.setBounds(this.lastBounds);

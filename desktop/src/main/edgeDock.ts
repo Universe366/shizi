@@ -45,6 +45,8 @@ export class EdgeDock {
   private dragOffset: IconPosition | null = null;
   private dragStart: IconPosition | null = null;
   private dragDistance = 0;
+  private lastClickAt = 0;
+  private clickTimer: NodeJS.Timeout | null = null;
   private readonly onMoved = () => this.scheduleCheck();
   private readonly onShow = () => {
     if (!this.docked) return;
@@ -201,8 +203,23 @@ export class EdgeDock {
   };
 
   private activate(): void {
-    if (this.options.onActivate) this.options.onActivate();
-    else this.restore();
+    const now = Date.now();
+    if (now - this.lastClickAt < 320) {
+      // 双击：直接展开主窗口。
+      this.lastClickAt = 0;
+      if (this.clickTimer) clearTimeout(this.clickTimer);
+      this.clickTimer = null;
+      this.restore();
+      return;
+    }
+    this.lastClickAt = now;
+    if (this.clickTimer) clearTimeout(this.clickTimer);
+    this.clickTimer = setTimeout(() => {
+      this.clickTimer = null;
+      this.lastClickAt = 0;
+      if (this.options.onActivate) this.options.onActivate();
+      else this.restore();
+    }, 270);
   }
 
   /** 供随身窗口的「展开」按钮调用。 */
@@ -412,6 +429,7 @@ export class EdgeDock {
     if (this.moveTimer) clearTimeout(this.moveTimer);
     if (this.dragTimer) clearInterval(this.dragTimer);
     if (this.fadeTimer) clearInterval(this.fadeTimer);
+    if (this.clickTimer) clearTimeout(this.clickTimer);
     this.closePreview();
     this.closeIcon();
   }

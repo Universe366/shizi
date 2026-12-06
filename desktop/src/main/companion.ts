@@ -1,4 +1,6 @@
 import { BrowserWindow, screen, type WebContents } from 'electron';
+import { loadSettings, saveSettings } from './settings';
+import { closePetWindow, openPetWindow } from './petWindow';
 import path from 'node:path';
 
 let companion: BrowserWindow | null = null;
@@ -32,16 +34,25 @@ export function openCompanionWindow(): void {
     companion.focus();
     return;
   }
+  // 随身窗口打开时收起独立桌宠，避免两个悬浮物同时存在。
+  closePetWindow();
   const area = screen.getPrimaryDisplay().workArea;
-  const width = 420;
-  const height = 620;
+  const saved = loadSettings().general.companionBounds;
+  const width = Math.max(320, Math.min(900, saved?.width || 420));
+  const height = Math.max(360, Math.min(1000, saved?.height || 620));
+  const x = saved
+    ? Math.min(Math.max(saved.x, area.x), area.x + area.width - width)
+    : area.x + area.width - width - 24;
+  const y = saved
+    ? Math.min(Math.max(saved.y, area.y), area.y + area.height - height)
+    : area.y + Math.round((area.height - height) / 2);
   companion = new BrowserWindow({
     width,
     height,
     minWidth: 320,
     minHeight: 360,
-    x: area.x + area.width - width - 24,
-    y: area.y + Math.round((area.height - height) / 2),
+    x,
+    y,
     frame: false,
     resizable: true,
     show: false,
@@ -54,9 +65,16 @@ export function openCompanionWindow(): void {
       nodeIntegration: false
     }
   });
+  companion.on('close', () => {
+    if (!companion || companion.isDestroyed()) return;
+    const settings = loadSettings();
+    settings.general.companionBounds = companion.getBounds();
+    saveSettings(settings);
+  });
   companion.on('closed', () => {
     companion = null;
     onClosed?.();
+    if (loadSettings().general.petEnabled) openPetWindow(false);
   });
   const devUrl = process.env.ELECTRON_RENDERER_URL;
   if (devUrl) void companion.loadURL(`${devUrl}?window=companion`);
