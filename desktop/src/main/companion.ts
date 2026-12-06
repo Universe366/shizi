@@ -1,6 +1,5 @@
 import { BrowserWindow, screen, type WebContents } from 'electron';
 import { loadSettings, saveSettings } from './settings';
-import { closePetWindow, openPetWindow } from './petWindow';
 import path from 'node:path';
 
 let companion: BrowserWindow | null = null;
@@ -34,8 +33,6 @@ export function openCompanionWindow(): void {
     companion.focus();
     return;
   }
-  // 随身窗口打开时收起独立桌宠，避免两个悬浮物同时存在。
-  closePetWindow();
   const area = screen.getPrimaryDisplay().workArea;
   const saved = loadSettings().general.companionBounds;
   const width = Math.max(320, Math.min(900, saved?.width || 420));
@@ -74,7 +71,6 @@ export function openCompanionWindow(): void {
   companion.on('closed', () => {
     companion = null;
     onClosed?.();
-    if (loadSettings().general.petEnabled) openPetWindow(false);
   });
   const devUrl = process.env.ELECTRON_RENDERER_URL;
   if (devUrl) void companion.loadURL(`${devUrl}?window=companion`);

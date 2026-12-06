@@ -29,6 +29,38 @@ export function registerCompanionIpc(sidebarWeb: SidebarWebManager): void {
     return ok(true);
   });
 
+  const webBounds = () => {
+    const win = getCompanionWindow();
+    if (!win) return null;
+    const [width, height] = win.getContentSize();
+    return { x: 0, y: 84, width, height: Math.max(0, height - 84) };
+  };
+
+  ipcMain.handle('companion:open-url', (_event, raw: string) => {
+    try {
+      const win = getCompanionWindow();
+      const bounds = webBounds();
+      if (!win || !bounds) return fail('随身窗口未打开');
+      let url = String(raw || '').trim();
+      if (!url) return fail('请输入网址');
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      sidebarWeb.showExternal(
+        win,
+        { id: 'companion-' + Date.now(), title: url, url },
+        bounds
+      );
+      if (resizeHandler) win.removeListener('resize', resizeHandler);
+      resizeHandler = () => {
+        const next = webBounds();
+        if (next) sidebarWeb.updateExternalBounds(next);
+      };
+      win.on('resize', resizeHandler);
+      return ok(true);
+    } catch (error) {
+      return fail(error);
+    }
+  });
+
   ipcMain.handle('companion:open-page', (_event, pageId: string) => {
     try {
       const win = getCompanionWindow();
@@ -37,7 +69,7 @@ export function registerCompanionIpc(sidebarWeb: SidebarWebManager): void {
       if (!page) return fail('找不到这个侧栏网页');
       const bounds = () => {
         const [width, height] = win.getContentSize();
-        return { x: 0, y: 38, width, height: Math.max(0, height - 38) };
+        return { x: 0, y: 84, width, height: Math.max(0, height - 84) };
       };
       sidebarWeb.showExternal(win, page, bounds());
       if (resizeHandler) win.removeListener('resize', resizeHandler);

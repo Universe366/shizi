@@ -24,6 +24,7 @@ export function CompanionWindow() {
   const [pages, setPages] = useState<Array<{ id: string; title: string; url: string }>>([]);
   const [convs, setConvs] = useState<Array<{ id: number; title: string; updatedAt: number }>>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [address, setAddress] = useState('');
   const [images, setImages] = useState<string[]>([]);
   const [webOn, setWebOn] = useState(false);
   const [platforms, setPlatforms] = useState<Array<{ id: string; name: string; model: string }>>([]);
@@ -196,8 +197,6 @@ export function CompanionWindow() {
           <button className={tab === 'chat' ? 'is-active' : ''} onClick={() => { void window.bsub.companionClosePage?.(); setTab('chat'); }}>对话</button>
           <button className={tab === 'web' ? 'is-active' : ''} onClick={() => setTab('web')}>网页</button>
         </div>
-        <button className="companion-action" title="历史随身对话" onClick={() => setHistoryOpen((value) => !value)}>历史</button>
-        <button className="companion-action" title="开始新的随身对话" onClick={() => void newChat()}>新对话</button>
         <button className="companion-action" title="展开主窗口" onClick={() => void window.bsub.companionRestoreMain?.()}>展开</button>
         <button className="companion-close" title="关闭" onClick={() => void window.bsub.companionClose?.()}>×</button>
       </header>
@@ -240,6 +239,8 @@ export function CompanionWindow() {
           </div>
           <div className="companion-input">
             <div className="companion-tools">
+              <button type="button" onClick={() => setHistoryOpen((value) => !value)}>历史</button>
+              <button type="button" onClick={() => void newChat()}>新对话</button>
               <input
                 ref={fileRef}
                 type="file"
@@ -321,12 +322,51 @@ export function CompanionWindow() {
         </div>
       ) : (
         <div className="companion-web">
-          {pages.length ? pages.map((page) => (
-            <button key={page.id} className="companion-page" title={page.url} onClick={() => { void window.bsub.companionOpenPage?.(page.id); }}>
-              <span>{page.title || page.url}</span>
-              <small>{page.url}</small>
+          <form
+            className="companion-address"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const url = address.trim();
+              if (url) void window.bsub.companionOpenUrl?.(url);
+            }}
+          >
+            <button
+              type="button"
+              title="回到起始页"
+              onClick={() => {
+                setAddress('');
+                void window.bsub.companionClosePage?.();
+              }}
+            >
+              ⌂
             </button>
-          )) : <div className="companion-empty">还没有侧栏网页，去主窗口的侧栏添加。</div>}
+            <input
+              value={address}
+              onChange={(event) => setAddress(event.target.value)}
+              placeholder="输入网址，回车打开"
+            />
+            <button type="submit">打开</button>
+          </form>
+          <div className="companion-start">
+            <div className="companion-start-title">起始页</div>
+            <div className="companion-start-grid">
+              {pages.map((page) => (
+                <button
+                  key={page.id}
+                  className="companion-page"
+                  title={page.url}
+                  onClick={() => {
+                    setAddress(page.url);
+                    void window.bsub.companionOpenPage?.(page.id);
+                  }}
+                >
+                  <span>{page.title || page.url}</span>
+                  <small>{page.url}</small>
+                </button>
+              ))}
+            </div>
+            {pages.length ? null : <div className="companion-empty">还没有侧栏网页，去主窗口的侧栏添加。</div>}
+          </div>
         </div>
       )}
     </div>

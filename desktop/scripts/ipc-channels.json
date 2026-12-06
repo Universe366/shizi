@@ -82,6 +82,7 @@
   "companion:close",
   "companion:close-page",
   "companion:open-page",
+  "companion:open-url",
   "companion:restore-main",
   "convert:cancel",
   "convert:pick",

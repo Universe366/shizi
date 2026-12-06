@@ -61,9 +61,9 @@ export class EdgeDock {
   private clickTimer: NodeJS.Timeout | null = null;
   private readonly onMoved = () => this.scheduleCheck();
   private readonly onShow = () => {
-    if (!this.docked) return;
     this.docked = false;
-    this.closeIcon();
+    this.offsets = { x: 0, y: 0 };
+    if (this.options.enabled()) void this.ensureIcon();
   };
 
   constructor(private readonly options: EdgeDockOptions) {
@@ -79,7 +79,17 @@ export class EdgeDock {
     ipcMain.on('edge-dock:pointer-down', this.handlePointerDown);
     ipcMain.on('edge-dock:pointer-up', this.handlePointerUp);
     const saved = options.loadIconPosition?.();
-    if (saved) this.iconPos = saved;
+    if (saved) {
+      this.iconPos = saved;
+    } else {
+      const area = screen.getPrimaryDisplay().workArea;
+      this.iconPos = {
+        x: area.x + area.width - ICON_SIZE - 8,
+        y: area.y + Math.round(area.height / 2 - ICON_SIZE / 2)
+      };
+    }
+    // 图标常驻：主窗口开着也在，点击可把主窗口收起。
+    if (options.enabled()) void this.ensureIcon();
   }
 
   private fromIcon(event: Electron.IpcMainEvent): boolean {
@@ -238,6 +248,12 @@ export class EdgeDock {
   };
 
   private activate(): void {
+    const win = this.options.win;
+    if (win && !win.isDestroyed() && win.isVisible() && !this.docked) {
+      // 主窗口开着时，点图标 = 收起主窗口。
+      void this.dock();
+      return;
+    }
     const now = Date.now();
     if (now - this.lastClickAt < 320) {
       // 双击：直接展开主窗口。
@@ -388,7 +404,8 @@ export class EdgeDock {
     win.focus();
     this.fadeWindow(0, 1, 170, () => undefined);
     this.options.onDockChange?.(false);
-    this.closeIcon();
+    this.offsets = { x: 0, y: 0 };
+    if (this.options.enabled()) void this.ensureIcon();
   }
 
   private closeIcon(): void {

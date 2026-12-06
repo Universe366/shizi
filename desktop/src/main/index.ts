@@ -37,7 +37,6 @@ import { loadBrowserExtensions } from './extensions';
 import { installPluginProtocol, installPluginScheme } from './plugins';
 import { startAgent, stopAgent } from './agent';
 import { checkForUpdates, disposeUpdater, initUpdater } from './updater';
-import { closePetWindow, initPetWindow, openPetWindow } from './petWindow';
 import { applyDataDirOverride, scheduleOldDataCleanup } from './dataDir';
 import { migrateLegacyUserData } from './userDataMigration';
 import { loadSession } from './session';
@@ -196,13 +195,7 @@ function createWindow(): void {
         saveSettings(settings);
       },
       petTheme: () => String(loadSettings().general.petTheme || 'sakura'),
-      onActivate: () => openCompanionWindow(),
-      onDockChange: (docked) => {
-        const settings = loadSettings();
-        if (!settings.general.petEnabled) return;
-        if (docked) closePetWindow();
-        else openPetWindow(false);
-      }
+      onActivate: () => openCompanionWindow()
     });
     setCompanionRestore(() => edgeDock?.restoreToMain());
     try {
@@ -506,7 +499,6 @@ app
     createWindow();
     writeLog('startup.log', 'window created');
     createTray();
-    initPetWindow();
     registerPetShortcuts();
     if (mainWindow) {
       void startBridge(mainWindow);

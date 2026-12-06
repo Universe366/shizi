@@ -17,7 +17,6 @@ import { AgentSection } from './settings/AgentSection';
 import { AddressSearchGroup } from './settings/AddressSearchGroup';
 import { AppearanceGroup } from './settings/AppearanceGroup';
 import { BrowserToolbarSection } from './settings/BrowserToolbarSection';
-import { PetSection } from './settings/PetSection';
 import { ShortcutsSection } from './settings/ShortcutsSection';
 import { GeneralGroup } from './settings/GeneralGroup';
 import { RadialSection } from './settings/RadialSection';
@@ -1430,7 +1429,6 @@ export function SettingsPanel({
 
       {show('desktop') && (
         <>
-          <PetSection value={draft.general} onChange={(patch) => updateGeneral(patch)} />
           <QuickAskSection
             value={draft.general.quickAsk}
             onChange={(patch) =>
