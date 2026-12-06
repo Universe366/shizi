@@ -270,8 +270,10 @@ export function CompanionWindow() {
         <button className="companion-action" title="展开主窗口" onClick={() => void window.bsub.companionRestoreMain?.()}>展开</button>
         <button className="companion-close" title="关闭" onClick={() => void window.bsub.companionClose?.()}>×</button>
       </header>
-      {historyOpen ? (
-        <div className="companion-history companion-history-shared">
+      {tab === 'chat' ? (
+        <div className="companion-chat">
+          {historyOpen ? (
+        <div className="companion-history-inline">
           <div className="companion-history-head">
             <span>历史对话</span>
             <button type="button" onClick={() => setHistoryOpen(false)}>×</button>
@@ -298,8 +300,7 @@ export function CompanionWindow() {
             onRemove={(id) => void removeConversation(id)}
           />
         </div>
-      ) : tab === 'chat' ? (
-        <div className="companion-chat">
+          ) : null}
           <div className="companion-lines" ref={listRef}>
             {lines.length === 0 && !stream ? (
               <div className="companion-welcome">
