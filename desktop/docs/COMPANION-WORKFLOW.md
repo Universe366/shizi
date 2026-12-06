@@ -58,8 +58,8 @@
 | 阶段 | 状态 | 证据 |
 |---|---|---|
 | P0 | 完成 | desktop/docs/COMPANION-EVIDENCE.md |
-| P1 | 进行中 | - |
-| P2 | 未开始 | - |
-| P3 | 未开始 | - |
+| P1 | 完成 | COMPANION-EVIDENCE.md P1 |
+| P2 | 完成 | COMPANION-EVIDENCE.md P2 |
+| P3 | 进行中 | 窄宽度已验证 340/380/420 |
 | P4 | 未开始 | - |
 | P5 | 未开始 | - |

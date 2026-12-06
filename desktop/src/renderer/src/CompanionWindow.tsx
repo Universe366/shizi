@@ -103,6 +103,8 @@ export function CompanionWindow() {
     return () => { offDelta(); offDone(); offError(); };
   }, []);
 
+  useEffect(() => window.bsub.onCompanionWebUrl?.((url) => setAddress(url)), []);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') void window.bsub.companionClose?.();

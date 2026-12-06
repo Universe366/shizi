@@ -26,6 +26,15 @@ function ensureWebView(win: BrowserWindow): WebContentsView {
   win.contentView.addChildView(webView);
   webView.setBounds(webBounds(win));
   webView.setVisible(true);
+  if (!webView.webContents.listenerCount('did-navigate')) {
+    const sync = () => {
+      const target = getCompanionWindow();
+      if (!target || !webView || webView.webContents.isDestroyed()) return;
+      target.webContents.send('companion:web-url', webView.webContents.getURL());
+    };
+    webView.webContents.on('did-navigate', sync);
+    webView.webContents.on('did-navigate-in-page', sync);
+  }
   return webView;
 }
 

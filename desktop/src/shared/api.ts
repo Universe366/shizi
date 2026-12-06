@@ -727,6 +727,7 @@ export interface BsubApi {
   onPetDock(cb: (state: { enabled: boolean; offset: { x: number; y: number } }) => void): () => void;
   onPetDockOffset(cb: (offset: { x: number; y: number }) => void): () => void;
   companionRestoreMain(): Promise<import('./types').Result<boolean>>;
+  onCompanionWebUrl(cb: (url: string) => void): () => void;
   companionWebBack(): Promise<import('./types').Result<boolean>>;
   companionWebForward(): Promise<import('./types').Result<boolean>>;
   companionWebReload(): Promise<import('./types').Result<boolean>>;
