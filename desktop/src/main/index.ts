@@ -192,7 +192,13 @@ function createWindow(): void {
     edgeDock = new EdgeDock({
       win: mainWindow,
       iconDataUrl: dockIconUrl,
-      enabled: () => loadSettings().general.edgeDock !== false
+      enabled: () => loadSettings().general.edgeDock !== false,
+      loadIconPosition: () => loadSettings().general.edgeDockIcon ?? null,
+      saveIconPosition: (position) => {
+        const settings = loadSettings();
+        settings.general.edgeDockIcon = position;
+        saveSettings(settings);
+      }
     });
   }
   mainWindow.on('maximize', () => {

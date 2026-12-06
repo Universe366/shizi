@@ -892,6 +892,7 @@ const api: BsubApi = {
   pickFile: (options?: { title?: string; filters?: Array<{ name: string; extensions: string[] }> }) =>
     ipcRenderer.invoke('dialog:pick-file', options) as Promise<Result<string | null>>,
   openExternal: (url: string) => ipcRenderer.invoke('system:open-external', url) as Promise<void>,
+  dockWindow: () => ipcRenderer.invoke('window:dock') as Promise<Result<boolean>>,
   openInWindow: (url: string) =>
     ipcRenderer.invoke('window:open-url', url) as Promise<Result<boolean>>,
   backupData: () =>

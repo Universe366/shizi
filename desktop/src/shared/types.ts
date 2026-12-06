@@ -1372,6 +1372,8 @@ export interface AppSettings {
     bilibiliCompat?: boolean;
     /** 贴边隐藏：拖到屏幕左右边缘后收起为小图标 */
     edgeDock?: boolean;
+    /** 贴边图标的最后一次位置（屏幕坐标） */
+    edgeDockIcon?: { x: number; y: number };
     /** 网页内选中文字时显示解释/翻译/总结工具条 */
     selectionToolbar: boolean;
     /** 桌面宠物悬浮窗 */

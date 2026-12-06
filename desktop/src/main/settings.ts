@@ -989,6 +989,10 @@ function normalize(input: unknown): AppSettings {
     base.general.forceAvc = raw.general.forceAvc === true;
     base.general.bilibiliCompat = raw.general.bilibiliCompat === true;
     base.general.edgeDock = raw.general.edgeDock !== false;
+    const dockIcon = raw.general.edgeDockIcon;
+    if (dockIcon && Number.isFinite(dockIcon.x) && Number.isFinite(dockIcon.y)) {
+      base.general.edgeDockIcon = { x: Math.round(dockIcon.x), y: Math.round(dockIcon.y) };
+    }
     // 书签栏默认开：老配置没这个字段也按开处理。
     base.general.bookmarkBar = raw.general.bookmarkBar !== false;
       base.general.selectionToolbar = raw.general.selectionToolbar !== false;

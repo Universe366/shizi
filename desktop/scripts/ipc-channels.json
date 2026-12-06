@@ -402,6 +402,7 @@
   "web:metrics",
   "web:metrics-clear",
   "window:always-on-top",
+  "window:dock",
   "window:foreground",
   "window:is-maximized",
   "window:minimize",
