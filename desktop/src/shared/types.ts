@@ -1374,6 +1374,12 @@ export interface AppSettings {
     edgeDock?: boolean;
     /** 是否在桌面常驻显示贴边图标 */
     edgeDockIconVisible?: boolean;
+    /** 图标闲置透明度（0.3–1） */
+    edgeDockIconOpacity?: number;
+    /** 停在屏幕边缘时半隐藏 */
+    edgeDockIconPeek?: boolean;
+    /** 双击图标打开随身窗口 */
+    edgeDockDoubleClick?: boolean;
     /** 贴边图标的最后一次位置（屏幕坐标） */
     edgeDockIcon?: { x: number; y: number };
     /** 随身窗口最后一次位置与大小 */

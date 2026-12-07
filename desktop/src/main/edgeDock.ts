@@ -1,11 +1,17 @@
 import { BrowserWindow, Menu, ipcMain, screen, type Rectangle } from 'electron';
-import { clampIcon, detectDockEdge, ICON_SIZE, snapIcon, type IconEdge } from './edgeDockMath';
+import { clampIcon, ICON_SIZE, snapIcon, type IconEdge } from './edgeDockMath';
 
 interface IconPosition { x: number; y: number }
 
 export interface EdgeDockOptions {
   win: BrowserWindow;
-  enabled: () => boolean;
+  enabled?: () => boolean;
+  /** 图标闲置透明度 0.3–1 */
+  iconOpacity?: () => number;
+  /** 停在边缘时半隐藏 */
+  iconPeek?: () => boolean;
+  /** 双击图标是否打开随身窗口 */
+  doubleClickCompanion?: () => boolean;
   /** 是否显示常驻图标（默认 true）。 */
   iconVisible?: () => boolean;
   loadIconPosition?: () => IconPosition | null;
@@ -67,7 +73,6 @@ export class EdgeDock {
   private dragDistance = 0;
   private lastClickAt = 0;
   private clickTimer: NodeJS.Timeout | null = null;
-  private readonly onMoved = () => this.scheduleCheck();
   private readonly onShow = () => {
     this.docked = false;
     this.offsets = { x: 0, y: 0 };
@@ -77,11 +82,11 @@ export class EdgeDock {
   constructor(private readonly options: EdgeDockOptions) {
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     active = this;
-    options.win.on('move', this.onMoved);
-    options.win.on('moved', this.onMoved);
     options.win.on('show', this.onShow);
     options.win.on('closed', () => this.dispose());
     ipcMain.on('edge-dock:restore', this.handleRestore);
+    ipcMain.on('edge-dock:hover', this.handleHoverOpacity);
+    ipcMain.on('edge-dock:leave', this.handleLeaveOpacity);
     ipcMain.on('edge-dock:pointer-down', this.handlePointerDown);
     ipcMain.on('edge-dock:context-menu', this.handleContextMenu);
     ipcMain.on('edge-dock:pointer-up', this.handlePointerUp);
@@ -114,22 +119,6 @@ export class EdgeDock {
     return Boolean(this.iconWin && !this.iconWin.isDestroyed() && event.sender === this.iconWin.webContents);
   }
 
-  private scheduleCheck(): void {
-    if (this.docked || !this.options.enabled()) return;
-    if (this.moveTimer) clearTimeout(this.moveTimer);
-    this.moveTimer = setTimeout(() => this.check(), 500);
-  }
-
-  private check(): void {
-    const win = this.options.win;
-    if (win.isDestroyed() || win.isMinimized() || win.isMaximized() || win.isFullScreen()) return;
-    if (!win.isVisible()) return;
-    const bounds = win.getBounds();
-    const display = screen.getDisplayMatching(bounds);
-    if (!detectDockEdge(bounds, display.workArea)) return;
-    void this.dock();
-  }
-
   async dock(): Promise<void> {
     if (this.docked) return;
     const win = this.options.win;
@@ -141,7 +130,7 @@ export class EdgeDock {
       y: display.workArea.y + 140
     };
     const base = this.iconPos.x || this.iconPos.y ? this.iconPos : fallback;
-    const placement = snapIcon(base.x, base.y, display.workArea);
+    const placement = snapIcon(base.x, base.y, display.workArea, ICON_SIZE, 30, this.options.iconPeek?.() !== false);
     this.iconPos = { x: placement.x, y: placement.y };
     this.iconEdge = placement.edge;
     this.offsets = { x: placement.offsetX, y: placement.offsetY };
@@ -164,6 +153,17 @@ export class EdgeDock {
     return this.options.iconVisible?.() !== false;
   }
 
+  private idleOpacity(): number {
+    const value = Number(this.options.iconOpacity?.());
+    if (!Number.isFinite(value)) return 0.55;
+    return Math.min(1, Math.max(0.3, value));
+  }
+
+  private applyIdleOpacity(): void {
+    if (!this.iconWin || this.iconWin.isDestroyed()) return;
+    this.iconWin.setOpacity(this.idleOpacity());
+  }
+
   refreshIcon(): void {
     if (this.iconVisible()) void this.ensureIcon();
     else this.closeIcon();
@@ -177,6 +177,7 @@ export class EdgeDock {
     if (this.iconWin && !this.iconWin.isDestroyed()) {
       this.iconWin.setBounds({ ...this.iconPos, width: ICON_SIZE, height: ICON_SIZE });
       this.iconWin.showInactive();
+      this.applyIdleOpacity();
       this.sendOffset();
       return;
     }
@@ -199,6 +200,7 @@ export class EdgeDock {
     icon.setAlwaysOnTop(true, 'floating');
     await icon.loadURL(this.iconHtml()).catch(() => undefined);
     icon.showInactive();
+    this.applyIdleOpacity();
     this.sendOffset();
     icon.on('closed', () => {
       if (this.iconWin === icon) this.iconWin = null;
@@ -290,6 +292,16 @@ export class EdgeDock {
     menu.popup({ window: this.iconWin && !this.iconWin.isDestroyed() ? this.iconWin : undefined });
   };
 
+  private readonly handleHoverOpacity = (event: Electron.IpcMainEvent): void => {
+    if (!this.fromIcon(event) || !this.iconWin || this.iconWin.isDestroyed()) return;
+    this.iconWin.setOpacity(1);
+  };
+
+  private readonly handleLeaveOpacity = (event: Electron.IpcMainEvent): void => {
+    if (!this.fromIcon(event)) return;
+    this.applyIdleOpacity();
+  };
+
   private activate(): void {
     const now = Date.now();
     if (now - this.lastClickAt < 320) {
@@ -297,7 +309,7 @@ export class EdgeDock {
       this.lastClickAt = 0;
       if (this.clickTimer) clearTimeout(this.clickTimer);
       this.clickTimer = null;
-      this.options.onActivate?.();
+      if (this.options.doubleClickCompanion?.() !== false) this.options.onActivate?.();
       return;
     }
     this.lastClickAt = now;
@@ -429,7 +441,7 @@ export class EdgeDock {
       width: ICON_SIZE,
       height: ICON_SIZE
     });
-    const placement = snapIcon(this.iconPos.x, this.iconPos.y, display.workArea);
+    const placement = snapIcon(this.iconPos.x, this.iconPos.y, display.workArea, ICON_SIZE, 30, this.options.iconPeek?.() !== false);
     this.iconPos = { x: placement.x, y: placement.y };
     this.iconEdge = placement.edge;
     this.offsets = { x: placement.offsetX, y: placement.offsetY };
@@ -493,6 +505,8 @@ export class EdgeDock {
           s.style.setProperty('--ox', offset.x + 'px');
           s.style.setProperty('--oy', offset.y + 'px');
         });
+        b.addEventListener('mouseenter', () => ipcRenderer.send('edge-dock:hover'));
+        b.addEventListener('mouseleave', () => ipcRenderer.send('edge-dock:leave'));
         b.addEventListener('contextmenu', (event) => {
           event.preventDefault();
           ipcRenderer.send('edge-dock:context-menu');
@@ -523,10 +537,10 @@ export class EdgeDock {
 
   dispose(): void {
     active = null;
-    this.options.win.removeListener('move', this.onMoved);
-    this.options.win.removeListener('moved', this.onMoved);
     this.options.win.removeListener('show', this.onShow);
     ipcMain.removeListener('edge-dock:restore', this.handleRestore);
+    ipcMain.removeListener('edge-dock:hover', this.handleHoverOpacity);
+    ipcMain.removeListener('edge-dock:leave', this.handleLeaveOpacity);
     ipcMain.removeListener('edge-dock:pointer-down', this.handlePointerDown);
     ipcMain.removeListener('edge-dock:context-menu', this.handleContextMenu);
     ipcMain.removeListener('edge-dock:pointer-up', this.handlePointerUp);

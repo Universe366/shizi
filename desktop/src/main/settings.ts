@@ -176,6 +176,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
     bilibiliCompat: false,
     edgeDock: true,
     edgeDockIconVisible: true,
+    edgeDockIconOpacity: 0.55,
+    edgeDockIconPeek: true,
+    edgeDockDoubleClick: true,
     selectionToolbar: true,
     petEnabled: false,
     assistantEnabled: false,
@@ -991,6 +994,12 @@ function normalize(input: unknown): AppSettings {
     base.general.bilibiliCompat = raw.general.bilibiliCompat === true;
     base.general.edgeDock = raw.general.edgeDock !== false;
     base.general.edgeDockIconVisible = raw.general.edgeDockIconVisible !== false;
+    const opacity = Number(raw.general.edgeDockIconOpacity);
+    base.general.edgeDockIconOpacity = Number.isFinite(opacity)
+      ? Math.min(1, Math.max(0.3, Math.round(opacity * 100) / 100))
+      : 0.55;
+    base.general.edgeDockIconPeek = raw.general.edgeDockIconPeek !== false;
+    base.general.edgeDockDoubleClick = raw.general.edgeDockDoubleClick !== false;
     const companionBounds = raw.general.companionBounds;
     if (
       companionBounds &&

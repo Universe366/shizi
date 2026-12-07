@@ -158,18 +158,38 @@ export function GeneralGroup({ value, onChange }: Props) {
       <label className="settings-check">
         <input
           type="checkbox"
-          checked={value.edgeDock !== false}
-          onChange={(event) => onChange({ edgeDock: event.target.checked })}
+          checked={value.edgeDockIconVisible !== false}
+          onChange={(event) => onChange({ edgeDockIconVisible: event.target.checked })}
         />
-        贴边隐藏：拖到屏幕左右边缘时收起为图标（单击显示/隐藏主窗口，双击打开随身窗口）
+        显示贴边图标：启动后常驻桌面，单击显示/隐藏主窗口
       </label>
       <label className="settings-check">
         <input
           type="checkbox"
-          checked={value.edgeDockIconVisible !== false}
-          onChange={(event) => onChange({ edgeDockIconVisible: event.target.checked })}
+          checked={value.edgeDockDoubleClick !== false}
+          onChange={(event) => onChange({ edgeDockDoubleClick: event.target.checked })}
         />
-        显示贴边图标：程序启动后图标常驻桌面（关闭后仅贴边收起时临时出现）
+        双击图标打开随身小窗口（关闭后只做显示/隐藏主窗口）
+      </label>
+      <label className="settings-check">
+        <input
+          type="checkbox"
+          checked={value.edgeDockIconPeek !== false}
+          onChange={(event) => onChange({ edgeDockIconPeek: event.target.checked })}
+        />
+        停在屏幕边缘时半隐藏图标
+      </label>
+      <label className="settings-range">
+        <span>图标闲置透明度</span>
+        <input
+          type="range"
+          min={30}
+          max={100}
+          step={5}
+          value={Math.round((value.edgeDockIconOpacity ?? 0.55) * 100)}
+          onChange={(event) => onChange({ edgeDockIconOpacity: Number(event.target.value) / 100 })}
+        />
+        <span>{Math.round((value.edgeDockIconOpacity ?? 0.55) * 100)}%</span>
       </label>
 
     </SettingsSection>

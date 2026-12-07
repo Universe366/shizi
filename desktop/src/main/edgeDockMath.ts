@@ -5,19 +5,6 @@ export type IconEdge = 'left' | 'right' | 'top' | 'bottom' | null;
 export const ICON_SIZE = 40;
 export const EDGE_THRESHOLD = 12;
 
-export function detectDockEdge(bounds: RectLike, workArea: RectLike, threshold = EDGE_THRESHOLD): DockSide | null {
-  if (bounds.width < 320 || bounds.height < 200) return null;
-  if (bounds.y + bounds.height <= workArea.y || bounds.y >= workArea.y + workArea.height) return null;
-  const right = workArea.x + workArea.width;
-  const centerX = bounds.x + bounds.width / 2;
-  // 窗口一旦越过边缘（含拖出屏幕一部分）就算贴边，不再要求严格落在阈值内。
-  const nearLeft = bounds.x <= workArea.x + threshold || centerX <= workArea.x + 2;
-  const nearRight = bounds.x + bounds.width >= right - threshold || centerX >= right - 2;
-  if (nearLeft && !nearRight) return 'left';
-  if (nearRight && !nearLeft) return 'right';
-  return null;
-}
-
 export function clampIcon(x: number, y: number, workArea: RectLike, size = ICON_SIZE): { x: number; y: number } {
   return {
     x: Math.round(Math.max(workArea.x, Math.min(workArea.x + workArea.width - size, x))),
@@ -40,7 +27,8 @@ export function snapIcon(
   y: number,
   workArea: RectLike,
   size = ICON_SIZE,
-  threshold = 30
+  threshold = 30,
+  peek = true
 ): Placement {
   const base = clampIcon(x, y, workArea, size);
   const distances = {
@@ -53,8 +41,9 @@ export function snapIcon(
   const [edge, distance] = entries.reduce((a, b) => (b[1] < a[1] ? b : a));
   if (distance > threshold) return { ...base, edge: null, offsetX: 0, offsetY: 0 };
   // 贴边但完全可见：屏幕边缘会吞掉点击，半隐藏只剩一条，实际很难点中。
-  if (edge === 'left') return { x: workArea.x, y: base.y, edge, offsetX: 0, offsetY: 0 };
-  if (edge === 'right') return { x: workArea.x + workArea.width - size, y: base.y, edge, offsetX: 0, offsetY: 0 };
-  if (edge === 'top') return { x: base.x, y: workArea.y, edge, offsetX: 0, offsetY: 0 };
-  return { x: base.x, y: workArea.y + workArea.height - size, edge, offsetX: 0, offsetY: 0 };
+  const half = peek ? size / 2 : 0;
+  if (edge === 'left') return { x: workArea.x, y: base.y, edge, offsetX: peek ? -half : 0, offsetY: 0 };
+  if (edge === 'right') return { x: workArea.x + workArea.width - size, y: base.y, edge, offsetX: half, offsetY: 0 };
+  if (edge === 'top') return { x: base.x, y: workArea.y, edge, offsetX: 0, offsetY: peek ? -half : 0 };
+  return { x: base.x, y: workArea.y + workArea.height - size, edge, offsetX: 0, offsetY: half };
 }

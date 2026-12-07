@@ -188,6 +188,9 @@ function createWindow(): void {
       win: mainWindow,
       enabled: () => loadSettings().general.edgeDock !== false,
       iconVisible: () => loadSettings().general.edgeDockIconVisible !== false,
+      iconOpacity: () => loadSettings().general.edgeDockIconOpacity ?? 0.55,
+      iconPeek: () => loadSettings().general.edgeDockIconPeek !== false,
+      doubleClickCompanion: () => loadSettings().general.edgeDockDoubleClick !== false,
       loadIconPosition: () => loadSettings().general.edgeDockIcon ?? null,
       saveIconPosition: (position) => {
         const settings = loadSettings();
