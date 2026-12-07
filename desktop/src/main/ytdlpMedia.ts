@@ -250,7 +250,7 @@ export async function ytdlpDownloadAudio(
     onProgress?: (percent: number, message: string) => void;
   } = {}
 ): Promise<string> {
-  const binary = await ensureYtDlp(() => undefined);
+  const binary = await ensureYtDlp((percent, message) => options.onProgress?.(percent, message));
   const host = (() => {
     try {
       return new URL(url).hostname;

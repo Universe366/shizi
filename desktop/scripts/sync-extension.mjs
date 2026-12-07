@@ -19,7 +19,7 @@ fs.mkdirSync(dest, { recursive: true });
 
 let files = 0;
 let bytes = 0;
-const skip = new Set(['.git', 'node_modules', '.DS_Store']);
+const skip = new Set(['.git', 'node_modules', '.DS_Store', 'docs', 'AGENTS.md', 'CHANGELOG.md', 'README.md']);
 
 function copy(from, to) {
   for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
