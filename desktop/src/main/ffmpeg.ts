@@ -47,18 +47,19 @@ export function cachedFfmpeg(): string {
   } catch {
     // 测试环境没有 resourcesPath
   }
+  const devBinary = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
   try {
-    candidates.push(path.join(app.getAppPath(), 'node_modules', 'ffmpeg-static', 'ffmpeg.exe'));
+    candidates.push(path.join(app.getAppPath(), 'node_modules', 'ffmpeg-static', devBinary));
   } catch {
     // 测试环境没有 app
   }
   try {
     // 只有开发/测试才认工作目录里的 ffmpeg-static；安装版必须用下载缓存。
     if (!app.isPackaged) {
-      candidates.push(path.join(process.cwd(), 'node_modules', 'ffmpeg-static', 'ffmpeg.exe'));
+      candidates.push(path.join(process.cwd(), 'node_modules', 'ffmpeg-static', devBinary));
     }
   } catch {
-    candidates.push(path.join(process.cwd(), 'node_modules', 'ffmpeg-static', 'ffmpeg.exe'));
+    candidates.push(path.join(process.cwd(), 'node_modules', 'ffmpeg-static', devBinary));
   }
   try {
     candidates.push(path.join(toolsDir(), `ffmpeg-${VERSION}.exe`));
@@ -67,10 +68,8 @@ export function cachedFfmpeg(): string {
   }
   for (const candidate of candidates) {
     const size = sizeOf(candidate);
-    if (
-      size === EXE_SIZE ||
-      (size > 50 * 1024 * 1024 && candidate.endsWith('ffmpeg-static\\ffmpeg.exe'))
-    ) {
+    const isDevBinary = candidate.split(path.sep).includes('ffmpeg-static');
+    if (size === EXE_SIZE || (isDevBinary && size > 10 * 1024 * 1024)) {
       return candidate;
     }
   }
