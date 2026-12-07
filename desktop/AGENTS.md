@@ -45,6 +45,24 @@ npm run pack                     # build + 同步插件 + NSIS，不发布
 - `release/win-unpacked/拾字.exe` 运行时不能重打包，先杀进程；
 - 安装包未签名，SmartScreen 提示是已知的。
 
+### 3.1 打包体积约束（0.220.x 起）
+
+安装包从 207MB 降到 137MB，靠的是 `package.json` 里的排除项；`src/main/packaging.test.ts` 会守住它们，不要随手删：
+
+| 排除 | 省下 | 原因 |
+|---|---:|---|
+| `electronLanguages: ["zh-CN", "en-US"]` | ~48MB | 其余 53 个语言包用不到 |
+| onnxruntime `win32/arm64` | ~71MB | 只发 x64 |
+| onnxruntime `DirectML.dll` + `dxcompiler.dll` | ~35MB | 本地向量化走 CPU，未请求 DML EP |
+| `pdf-parse` 旧版本 + 测试 PDF + map | ~32MB | 只用 v1.10.100；`pdf.worker.js` 必须保留 |
+| `katex`（node_modules） | ~4.4MB | renderer 已把 KaTeX 打进产物 |
+| `opencc-js/dist/esm*` | ~3.6MB | main 走 `require`，只用 `umd` |
+| `**/*.map` | ~16MB | 运行时不需要 sourcemap |
+| yt-dlp 不随包 | ~23MB | 首次使用按需下载（带进度） |
+| KaTeX ttf/woff | ~0.8MB | 只留 woff2 |
+
+改完重新打包对比：`npm run pack` 后安装包应 ≈137MB、`win-unpacked` ≈464MB；明显变大先检查是不是删了上面的排除。
+
 ## 4. 测试钩子
 
 | 环境变量 | 用途 |
@@ -72,15 +90,16 @@ npm run pack                     # build + 同步插件 + NSIS，不发布
 
 ## 6. 当前大型文件（改前先想清楚）
 
-- `src/main/ipc/*.ts`（~2.9k，按域拆分；`ipc.ts` 只剩 43 行注册入口）
-- `src/main/library.ts`（102 行桶文件；其余域在 `src/main/library/`）
-- `src/main/index.ts`（346 行装配入口；开发探针在 `devHooks.ts`，窗口/快捷键策略在 `windowPolicy.ts`，会话恢复在 `sessionRestore.ts`，关闭流程与首帧引导在 `windowLifecycle.ts`）
-- `src/renderer/.../SettingsPanel.tsx`（~1.30k，15 个 section 已在 `components/settings/`）
-- `src/renderer/.../LibraryPanel.tsx`（~1.41k，15 个 section 已拆）
-- `src/renderer/.../SubtitlesPanel.tsx`（~1.57k，翻译/校对/质检/视频头/字幕行/轨道选择已拆）
-- `src/main/plugins.ts`（~680 行：插件宿主 + 市场 + RPC）
-- `src/main/agent.ts`（~800 行：工具表 + 审批 + HTTP + MCP）
-- `src/renderer/src/App.tsx`（~1.0k：壳层 + 面板布局 + 插件命令）
+- `src/main/ipc/*.ts`（~7.6k，按域拆分；`ipc.ts` 只剩 43 行注册入口）
+- `src/main/library.ts`（130 行桶文件；其余域在 `src/main/library/`）
+- `src/main/index.ts`（577 行装配入口；开发探针在 `devHooks.ts`，窗口/快捷键策略在 `windowPolicy.ts`，会话恢复在 `sessionRestore.ts`，关闭流程与首帧引导在 `windowLifecycle.ts`）
+- `src/renderer/.../ChatPanel.tsx`（**2.7k**，对话列表/输入/工具卡片都在这；优先按区域拆）
+- `src/renderer/.../SettingsPanel.tsx`（~1.64k，15 个 section 已在 `components/settings/`）
+- `src/renderer/.../LibraryPanel.tsx`（~1.60k，15 个 section 已拆）
+- `src/renderer/.../SubtitlesPanel.tsx`（~1.77k，翻译/校对/质检/视频头/字幕行/轨道选择已拆）
+- `src/main/plugins.ts`（680 行：插件宿主 + 市场 + RPC）
+- `src/main/agent.ts`（808 行：工具表 + 审批 + HTTP + MCP）
+- `src/renderer/src/App.tsx`（~1.2k：壳层 + 面板布局 + 插件命令）
 
 不要在这些文件尾部继续加功能；优先新建模块。拆分顺序见 `docs/QUALITY.md`；
 平台化模块的拆分建议见 `docs/PLATFORM.md` 第 10 节。

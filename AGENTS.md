@@ -105,11 +105,12 @@ node panel-test.js
 
 | 文件 | 行数 | 问题 |
 |---|---:|---|
-| `desktop/src/main/ipc/` | ~2.9k | 已按域拆分（library/browser/page/settings/media/jobs/tools/records）；`ipc.ts` 只剩 43 行注册入口 |
-| `desktop/src/main/library.ts` | **102 行** | 纯兼容桶文件；schema/videos/db/core/jobs/downloads/exports/history/search/tags/trash/collections/summaries/notes 全在 `library/*.ts` |
-| `desktop/src/renderer/.../SettingsPanel.tsx` | ~1.30k | 15 个 section 已拆到 `components/settings/`，主文件只剩状态与组装 |
-| `desktop/src/renderer/.../LibraryPanel.tsx` | ~1.41k | 15 个 section/弹窗已拆，主文件只剩状态与组装 |
-| `desktop/src/main/index.ts` | **346 行** | 启动装配入口；托盘/会话/下载/日志/开发探针/窗口策略/关闭流程已拆到 shell.ts、downloadsHook.ts、log.ts、devHooks.ts、windowPolicy.ts、sessionRestore.ts、windowLifecycle.ts |
+| `desktop/src/main/ipc/` | ~7.6k | 已按域拆分（library/browser/page/settings/media/jobs/tools/records）；`ipc.ts` 只剩 43 行注册入口 |
+| `desktop/src/main/library.ts` | **130 行** | 纯兼容桶文件；schema/videos/db/core/jobs/downloads/exports/history/search/tags/trash/collections/summaries/notes 全在 `library/*.ts` |
+| `desktop/src/renderer/.../ChatPanel.tsx` | **2.7k** | 对话列表/输入/工具卡片都在这；优先按区域拆 |
+| `desktop/src/renderer/.../SettingsPanel.tsx` | ~1.64k | 15 个 section 已拆到 `components/settings/`，主文件只剩状态与组装 |
+| `desktop/src/renderer/.../LibraryPanel.tsx` | ~1.60k | 15 个 section/弹窗已拆，主文件只剩状态与组装 |
+| `desktop/src/main/index.ts` | **577 行** | 启动装配入口；托盘/会话/下载/日志/开发探针/窗口策略/关闭流程已拆到 shell.ts、downloadsHook.ts、log.ts、devHooks.ts、windowPolicy.ts、sessionRestore.ts、windowLifecycle.ts |
 | `desktop/src/main/plugins.ts` | **~680 行** | 插件宿主 + 市场 + RPC 混在一个文件；后续可按 market/protocol/rpc 拆分，并用桶文件保持导出 |
 | `desktop/src/main/agent.ts` | **~800 行** | 工具表、审批、HTTP、MCP 同文件；新增工具时只追加 `TOOLS`，不要把 HTTP 逻辑写进工具 |
 | `desktop/src/renderer/src/App.tsx` | **~1.0k** | 壳层状态持续增长；插件/面板布局逻辑已抽到 `shared/panels` 与 `PluginPanel`，新增全局状态前先想是否放 hook |
