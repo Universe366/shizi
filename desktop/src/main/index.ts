@@ -204,6 +204,8 @@ function createWindow(): void {
       }
     });
     setCompanionRestore(() => edgeDock?.restoreToMain());
+    setTimeout(() => edgeDock?.showIconNow(), 600);
+    setTimeout(() => edgeDock?.showIconNow(), 2000);
     try {
       const okC = globalShortcut.register('Control+Alt+C', () => openCompanionWindow());
       const okH = globalShortcut.register('Control+Alt+H', () => {

@@ -8,8 +8,11 @@ export const EDGE_THRESHOLD = 12;
 export function detectDockEdge(bounds: RectLike, workArea: RectLike, threshold = EDGE_THRESHOLD): DockSide | null {
   if (bounds.width < 320 || bounds.height < 200) return null;
   if (bounds.y + bounds.height <= workArea.y || bounds.y >= workArea.y + workArea.height) return null;
-  const nearLeft = Math.abs(bounds.x - workArea.x) <= threshold;
-  const nearRight = Math.abs(bounds.x + bounds.width - (workArea.x + workArea.width)) <= threshold;
+  const right = workArea.x + workArea.width;
+  const centerX = bounds.x + bounds.width / 2;
+  // 窗口一旦越过边缘（含拖出屏幕一部分）就算贴边，不再要求严格落在阈值内。
+  const nearLeft = bounds.x <= workArea.x + threshold || centerX <= workArea.x + 2;
+  const nearRight = bounds.x + bounds.width >= right - threshold || centerX >= right - 2;
   if (nearLeft && !nearRight) return 'left';
   if (nearRight && !nearLeft) return 'right';
   return null;

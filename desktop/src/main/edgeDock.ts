@@ -75,8 +75,6 @@ export class EdgeDock {
     options.win.on('moved', this.onMoved);
     options.win.on('show', this.onShow);
     options.win.on('closed', () => this.dispose());
-    ipcMain.on('edge-dock:hover', this.handleHover);
-    ipcMain.on('edge-dock:leave', this.handleLeave);
     ipcMain.on('edge-dock:restore', this.handleRestore);
     ipcMain.on('edge-dock:pointer-down', this.handlePointerDown);
     ipcMain.on('edge-dock:context-menu', this.handleContextMenu);
@@ -141,12 +139,6 @@ export class EdgeDock {
     this.iconPos = { x: placement.x, y: placement.y };
     this.iconEdge = placement.edge;
     this.offsets = { x: placement.offsetX, y: placement.offsetY };
-    try {
-      const shot = await win.webContents.capturePage();
-      this.thumb = shot.resize({ width: 720 }).toDataURL();
-    } catch {
-      this.thumb = '';
-    }
     await this.ensureIcon();
     this.docked = true;
     this.options.onDockChange?.(true);
@@ -155,6 +147,11 @@ export class EdgeDock {
       win.hide();
       win.setOpacity(1);
     });
+  }
+
+  showIconNow(): void {
+    if (!this.options.enabled()) return;
+    void this.ensureIcon();
   }
 
   private async ensureIcon(): Promise<void> {
@@ -279,19 +276,13 @@ export class EdgeDock {
   };
 
   private activate(): void {
-    const win = this.options.win;
-    if (win && !win.isDestroyed() && win.isVisible() && !this.docked) {
-      // 主窗口开着时，点图标 = 收起主窗口。
-      void this.dock();
-      return;
-    }
     const now = Date.now();
     if (now - this.lastClickAt < 320) {
-      // 双击：直接展开主窗口。
+      // 双击：打开随身小窗口。
       this.lastClickAt = 0;
       if (this.clickTimer) clearTimeout(this.clickTimer);
       this.clickTimer = null;
-      this.restore();
+      this.options.onActivate?.();
       return;
     }
     this.lastClickAt = now;
@@ -299,9 +290,18 @@ export class EdgeDock {
     this.clickTimer = setTimeout(() => {
       this.clickTimer = null;
       this.lastClickAt = 0;
-      if (this.options.onActivate) this.options.onActivate();
-      else this.restore();
-    }, 270);
+      this.toggleMain();
+    }, 240);
+  }
+
+  private toggleMain(): void {
+    const win = this.options.win;
+    if (!win || win.isDestroyed()) return;
+    if (win.isVisible() && !this.docked) {
+      void this.dock();
+    } else {
+      this.restoreToMain();
+    }
   }
 
   /** 供随身窗口的「展开」按钮调用。 */
@@ -431,7 +431,9 @@ export class EdgeDock {
     this.docked = false;
     if (this.savedBounds) win.setBounds(this.savedBounds);
     win.setOpacity(0);
+    if (win.isMinimized()) win.restore();
     win.show();
+    win.moveTop();
     win.focus();
     this.fadeWindow(0, 1, 170, () => undefined);
     this.options.onDockChange?.(false);
@@ -476,8 +478,6 @@ export class EdgeDock {
           s.style.setProperty('--ox', offset.x + 'px');
           s.style.setProperty('--oy', offset.y + 'px');
         });
-        b.addEventListener('mouseenter', () => ipcRenderer.send('edge-dock:hover'));
-        b.addEventListener('mouseleave', () => ipcRenderer.send('edge-dock:leave'));
         b.addEventListener('contextmenu', (event) => {
           event.preventDefault();
           ipcRenderer.send('edge-dock:context-menu');
@@ -511,8 +511,6 @@ export class EdgeDock {
     this.options.win.removeListener('move', this.onMoved);
     this.options.win.removeListener('moved', this.onMoved);
     this.options.win.removeListener('show', this.onShow);
-    ipcMain.removeListener('edge-dock:hover', this.handleHover);
-    ipcMain.removeListener('edge-dock:leave', this.handleLeave);
     ipcMain.removeListener('edge-dock:restore', this.handleRestore);
     ipcMain.removeListener('edge-dock:pointer-down', this.handlePointerDown);
     ipcMain.removeListener('edge-dock:context-menu', this.handleContextMenu);
