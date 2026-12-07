@@ -74,6 +74,7 @@
   "chat:usage-summary",
   "clipboard:read",
   "clipboard:write",
+  "clipboard:write-image",
   "collection:summarize",
   "collection:summary",
   "collection:summary-restore",

@@ -161,7 +161,15 @@ export function GeneralGroup({ value, onChange }: Props) {
           checked={value.edgeDock !== false}
           onChange={(event) => onChange({ edgeDock: event.target.checked })}
         />
-        贴边隐藏：拖到屏幕左右边缘时收起为图标（鼠标悬停预览，点击展开）
+        贴边隐藏：拖到屏幕左右边缘时收起为图标（单击显示/隐藏主窗口，双击打开随身窗口）
+      </label>
+      <label className="settings-check">
+        <input
+          type="checkbox"
+          checked={value.edgeDockIconVisible !== false}
+          onChange={(event) => onChange({ edgeDockIconVisible: event.target.checked })}
+        />
+        显示贴边图标：程序启动后图标常驻桌面（关闭后仅贴边收起时临时出现）
       </label>
 
     </SettingsSection>

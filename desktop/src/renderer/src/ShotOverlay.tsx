@@ -125,7 +125,15 @@ export function ShotOverlay() {
         return;
       }
       const action =
-        event.key === '1' ? 'image' : event.key === '2' ? 'chat' : event.key === '3' ? 'ocr' : null;
+        event.key === '1'
+          ? 'image'
+          : event.key === '2'
+            ? 'chat'
+            : event.key === '3'
+              ? 'ocr'
+              : event.key === '4'
+                ? 'copy'
+                : null;
       if (!action) return;
       event.preventDefault();
       void finish(action);
@@ -173,7 +181,7 @@ export function ShotOverlay() {
     }
   };
 
-  const finish = (action: 'image' | 'chat' | 'ocr') => {
+  const finish = (action: 'image' | 'chat' | 'ocr' | 'copy') => {
     if (!selection) return;
     const annotatedDataUrl = flatten();
     void window.bsub.shotDone({
@@ -326,6 +334,9 @@ export function ShotOverlay() {
           </button>
           <button type="button" title="提取文字（3）" onClick={() => finish('ocr')}>
             提取文字
+          </button>
+          <button type="button" title="复制到剪贴板（4）" onClick={() => finish('copy')}>
+            复制
           </button>
           <button type="button" className="shot-toolbar-cancel" title="取消（Esc）" onClick={cancel}>
             取消

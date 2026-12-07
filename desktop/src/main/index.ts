@@ -187,6 +187,7 @@ function createWindow(): void {
     edgeDock = new EdgeDock({
       win: mainWindow,
       enabled: () => loadSettings().general.edgeDock !== false,
+      iconVisible: () => loadSettings().general.edgeDockIconVisible !== false,
       loadIconPosition: () => loadSettings().general.edgeDockIcon ?? null,
       saveIconPosition: (position) => {
         const settings = loadSettings();
@@ -198,6 +199,7 @@ function createWindow(): void {
       onHideIcon: () => {
         const settings = loadSettings();
         settings.general.edgeDock = false;
+        settings.general.edgeDockIconVisible = false;
         saveSettings(settings);
         edgeDock?.dispose();
         edgeDock = null;

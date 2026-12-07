@@ -186,7 +186,7 @@ export interface BsubApi {
   /** 全局快捷键框选后的结果（已裁剪压缩）。 */
   onPetShot(
     cb: (result: {
-      action: 'image' | 'chat' | 'ocr';
+      action: 'image' | 'chat' | 'ocr' | 'copy';
       dataUrl: string;
       width: number;
       height: number;
@@ -385,7 +385,7 @@ export interface BsubApi {
   capturePage(): Promise<Result<{ dataUrl: string }>>;
   /** 框选截图：全屏覆盖窗选中区域后，按「识别图片 / 对话 / 提取文字」返回裁剪图。 */
   captureRegion(): Promise<{
-    action: 'image' | 'chat' | 'ocr';
+    action: 'image' | 'chat' | 'ocr' | 'copy';
     dataUrl: string;
     width: number;
     height: number;
@@ -396,7 +396,7 @@ export interface BsubApi {
   shotDone(
     payload: {
       selection: { x: number; y: number; width: number; height: number } | null;
-      action: 'image' | 'chat' | 'ocr';
+      action: 'image' | 'chat' | 'ocr' | 'copy';
       annotatedDataUrl?: string;
     } | null
   ): Promise<void>;
@@ -747,6 +747,7 @@ export interface BsubApi {
   getBridgeStatus(): Promise<Result<BridgeStatus>>;
   installExtension(): Promise<Result<{ path: string; browser: string; opened: boolean }>>;
   writeClipboard(text: string): Promise<void>;
+  writeClipboardImage(dataUrl: string): Promise<{ ok: boolean; error?: string }>;
 
   getUpdateStatus(): Promise<Result<UpdateStatus>>;
   checkForUpdates(): Promise<Result<UpdateStatus>>;

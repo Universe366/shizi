@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, shell } from 'electron';
+import { app, BrowserWindow, ClipboardItem, clipboard, dialog, ipcMain, Menu, nativeTheme, shell } from 'electron';
 import { applyAutoStart } from '../autoStart';
 import { applyProxy } from '../proxy';
 import { applyDictation } from '../dictation';
@@ -46,6 +46,7 @@ import {
   settingsForExport,
   settingsSnapshot
 } from '../settings';
+import { refreshDockIcon } from '../edgeDock';
 import { setTrackerBlockingEnabled } from '../trackerBlock';
 import { bridgeStatus, restartBridge } from '../bridge';
 import {
@@ -301,6 +302,7 @@ export function registerSettingsIpc(ctx: IpcContext): void {
         applyQuickAsk(saved);
         applyPetSettings();
         await restartBridge(ctx.win);
+        refreshDockIcon();
         const snapshot = settingsSnapshot();
         ctx.send('settings:changed', snapshot);
         return { ok: true, data: snapshot };
@@ -317,6 +319,7 @@ export function registerSettingsIpc(ctx: IpcContext): void {
         const settings = loadSettings();
         settings.general.wizardDone = done === true;
         saveSettings(settings);
+        refreshDockIcon();
         const snapshot = settingsSnapshot();
         ctx.send('settings:changed', snapshot);
         return { ok: true, data: snapshot };
@@ -399,6 +402,17 @@ export function registerSettingsIpc(ctx: IpcContext): void {
     await shell.openExternal(value);
   });
 
+  ipcMain.handle('clipboard:write-image', async (_event, dataUrl: string) => {
+    try {
+      const base64 = String(dataUrl || '').split(',')[1] || '';
+      if (!base64) return { ok: false, error: '图片为空' };
+      const blob = new Blob([Buffer.from(base64, 'base64')], { type: 'image/png' });
+      await clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: (error as Error).message };
+    }
+  });
   ipcMain.handle('clipboard:write', (_event, text: string) => {
     clipboard.writeText(String(text ?? ''));
   });
@@ -472,6 +486,7 @@ export function registerSettingsIpc(ctx: IpcContext): void {
     (_event, patch: { width?: number; position?: 'left' | 'right'; collapsed?: boolean }) => {
       try {
         setSidebarLayout(patch || {});
+        refreshDockIcon();
         const snapshot = settingsSnapshot();
         ctx.send('settings:changed', snapshot);
         return { ok: true, data: snapshot };

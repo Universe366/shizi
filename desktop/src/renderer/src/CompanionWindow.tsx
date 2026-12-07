@@ -35,6 +35,7 @@ export function CompanionWindow() {
   const [address, setAddress] = useState('');
   const [webTitle, setWebTitle] = useState('');
   const [webLoading, setWebLoading] = useState(false);
+  const [notice, setNotice] = useState('');
   const [pinned, setPinned] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [engine, setEngine] = useState<'bili' | 'bing' | 'baidu'>(() => {
@@ -396,6 +397,7 @@ export function CompanionWindow() {
               </div>
             ) : null}
             {error ? <div className="companion-error">{error}</div> : null}
+            {notice ? <div className="companion-notice">{notice}</div> : null}
           </div>
           <div className="companion-input">
             <div className="companion-tools">
@@ -410,6 +412,12 @@ export function CompanionWindow() {
                   if (!shot) return;
                   if (shot.action === 'image') {
                     setImages((items) => [...items, shot.dataUrl].slice(0, 3));
+                    return;
+                  }
+                  if (shot.action === 'copy') {
+                    const copied = await window.bsub.writeClipboardImage?.(shot.dataUrl);
+                    setNotice(copied?.ok ? '已复制到剪贴板' : '复制失败');
+                    setTimeout(() => setNotice(''), 2000);
                     return;
                   }
                   if (shot.action === 'ocr') {

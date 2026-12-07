@@ -243,7 +243,7 @@ const api: BsubApi = {
       width: number;
       height: number;
     } | null>,
-  onPetShot: (cb) => on<{ action: 'image' | 'chat' | 'ocr'; dataUrl: string; width: number; height: number }>('pet:shot', cb),
+  onPetShot: (cb) => on<{ action: 'image' | 'chat' | 'ocr' | 'copy'; dataUrl: string; width: number; height: number }>('pet:shot', cb),
   onPetSelection: (cb) => on<{ text: string; error?: string }>('pet:selection', cb),
   openSettings: () => ipcRenderer.invoke('app:open-settings') as Promise<void>,
   onOpenSettings: (cb: () => void) => on<null>('ui:open-settings', () => cb()),
@@ -529,7 +529,7 @@ const api: BsubApi = {
     ipcRenderer.invoke('page:capture') as Promise<Result<{ dataUrl: string }>>,
   captureRegion: () =>
     ipcRenderer.invoke('shot:capture-region') as Promise<{
-      action: 'image' | 'chat' | 'ocr';
+      action: 'image' | 'chat' | 'ocr' | 'copy';
       dataUrl: string;
       width: number;
       height: number;
@@ -941,6 +941,11 @@ const api: BsubApi = {
     ipcRenderer.invoke('bridge:install-extension') as Promise<
       Result<{ path: string; browser: string; opened: boolean }>
     >,
+  writeClipboardImage: (dataUrl: string) =>
+    ipcRenderer.invoke('clipboard:write-image', dataUrl) as Promise<{
+      ok: boolean;
+      error?: string;
+    }>,
   writeClipboard: (text: string) =>
     ipcRenderer.invoke('clipboard:write', text) as Promise<void>,
 

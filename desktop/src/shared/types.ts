@@ -1372,6 +1372,8 @@ export interface AppSettings {
     bilibiliCompat?: boolean;
     /** 贴边隐藏：拖到屏幕左右边缘后收起为小图标 */
     edgeDock?: boolean;
+    /** 是否在桌面常驻显示贴边图标 */
+    edgeDockIconVisible?: boolean;
     /** 贴边图标的最后一次位置（屏幕坐标） */
     edgeDockIcon?: { x: number; y: number };
     /** 随身窗口最后一次位置与大小 */

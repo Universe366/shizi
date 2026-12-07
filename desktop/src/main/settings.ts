@@ -175,6 +175,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     forceAvc: false,
     bilibiliCompat: false,
     edgeDock: true,
+    edgeDockIconVisible: true,
     selectionToolbar: true,
     petEnabled: false,
     assistantEnabled: false,
@@ -989,6 +990,7 @@ function normalize(input: unknown): AppSettings {
     base.general.forceAvc = raw.general.forceAvc === true;
     base.general.bilibiliCompat = raw.general.bilibiliCompat === true;
     base.general.edgeDock = raw.general.edgeDock !== false;
+    base.general.edgeDockIconVisible = raw.general.edgeDockIconVisible !== false;
     const companionBounds = raw.general.companionBounds;
     if (
       companionBounds &&

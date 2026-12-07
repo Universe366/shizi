@@ -283,7 +283,7 @@ export function PetWindow() {
   ]);
   const tapTimer = useRef<number | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
-  const shotHandler = useRef<(result: { action: 'image' | 'chat' | 'ocr'; dataUrl: string; width: number; height: number }) => void>(() => {});
+  const shotHandler = useRef<(result: { action: 'image' | 'chat' | 'ocr' | 'copy'; dataUrl: string; width: number; height: number }) => void>(() => {});
 
   useEffect(() => {
     const apply = (general: Record<string, unknown>) => {
@@ -817,7 +817,7 @@ export function PetWindow() {
 
   /** 统一处理「框选结果」：本地按钮和全局快捷键共用。 */
   const handleShotResult = async (result: {
-    action: 'image' | 'chat' | 'ocr';
+    action: 'image' | 'chat' | 'ocr' | 'copy';
     dataUrl: string;
     width: number;
     height: number;
@@ -830,6 +830,11 @@ export function PetWindow() {
       return;
     }
     setShot(result.dataUrl);
+    if (result.action === 'copy') {
+      await window.bsub.writeClipboardImage?.(result.dataUrl);
+      flash('已复制到剪贴板');
+      return;
+    }
     if (result.action === 'ocr') {
       await extractText(result.dataUrl);
       return;

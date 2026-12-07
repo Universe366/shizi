@@ -16,7 +16,7 @@ import { withPetHidden } from './petWindow';
  * 4. 主进程按 HiDPI 比例裁剪位图，把 data URL 和动作一起回给桌宠。
  */
 
-export type ShotAction = 'image' | 'chat' | 'ocr';
+export type ShotAction = 'image' | 'chat' | 'ocr' | 'copy';
 
 export interface ShotResult {
   action: ShotAction;

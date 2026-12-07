@@ -6,6 +6,8 @@ interface IconPosition { x: number; y: number }
 export interface EdgeDockOptions {
   win: BrowserWindow;
   enabled: () => boolean;
+  /** 是否显示常驻图标（默认 true）。 */
+  iconVisible?: () => boolean;
   loadIconPosition?: () => IconPosition | null;
   saveIconPosition?: (position: IconPosition) => void;
   /** 返回桌宠主题时，收起图标显示为桌面宠物；返回 null 显示简洁图标。 */
@@ -30,6 +32,10 @@ let active: EdgeDock | null = null;
 
 export function dispatchPetDockEvent(event: Electron.IpcMainEvent, type: string): void {
   active?.handleDockEvent(event, type);
+}
+
+export function refreshDockIcon(): void {
+  active?.refreshIcon();
 }
 
 export function dockMainWindow(): void {
@@ -65,7 +71,7 @@ export class EdgeDock {
   private readonly onShow = () => {
     this.docked = false;
     this.offsets = { x: 0, y: 0 };
-    if (this.options.enabled()) void this.ensureIcon();
+    if (this.iconVisible()) void this.ensureIcon();
   };
 
   constructor(private readonly options: EdgeDockOptions) {
@@ -99,7 +105,7 @@ export class EdgeDock {
       };
     }
     // 图标常驻：主窗口开着也在，点击可把主窗口收起。
-    if (options.enabled()) void this.ensureIcon();
+    if (this.iconVisible()) void this.ensureIcon();
   }
 
   private fromIcon(event: Electron.IpcMainEvent): boolean {
@@ -150,8 +156,17 @@ export class EdgeDock {
   }
 
   showIconNow(): void {
-    if (!this.options.enabled()) return;
+    if (!this.iconVisible()) return;
     void this.ensureIcon();
+  }
+
+  private iconVisible(): boolean {
+    return this.options.iconVisible?.() !== false;
+  }
+
+  refreshIcon(): void {
+    if (this.iconVisible()) void this.ensureIcon();
+    else this.closeIcon();
   }
 
   private async ensureIcon(): Promise<void> {
@@ -438,7 +453,7 @@ export class EdgeDock {
     this.fadeWindow(0, 1, 170, () => undefined);
     this.options.onDockChange?.(false);
     this.offsets = { x: 0, y: 0 };
-    if (this.options.enabled()) void this.ensureIcon();
+    if (this.iconVisible()) void this.ensureIcon();
   }
 
   private closeIcon(): void {
