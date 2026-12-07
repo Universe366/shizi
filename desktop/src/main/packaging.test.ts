@@ -32,6 +32,9 @@ describe('packaging budget', () => {
       '!node_modules/onnxruntime-node/bin/napi-v6/win32/x64/DirectML.dll',
       '!node_modules/onnxruntime-node/bin/napi-v6/win32/x64/dxcompiler.dll',
       '!node_modules/katex/**',
+      '!node_modules/ffmpeg-static/**',
+      '!node_modules/onnxruntime-node/**',
+      '!node_modules/onnxruntime-common/**',
       '!node_modules/**/*.map',
       '!node_modules/pdf-parse/test/**',
       '!node_modules/opencc-js/dist/esm/**'
@@ -53,10 +56,8 @@ describe('packaging budget', () => {
     expect(filters).toContain('!yt-dlp/**');
   });
 
-  it('keeps native modules unpacked for asar', () => {
-    expect(build.asarUnpack ?? []).toEqual(
-      expect.arrayContaining(['node_modules/ffmpeg-static/**', 'node_modules/onnxruntime-node/**'])
-    );
+  it('keeps native runtimes out of the package (downloaded on first use)', () => {
+    expect(build.asarUnpack ?? []).toEqual([]);
   });
 
   it('keeps the postbuild font prune wired', () => {

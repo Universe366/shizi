@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import ffmpegStatic from 'ffmpeg-static';
+import { ensureFfmpeg } from './ffmpeg';
 import type { SynthesizeRequest } from '../shared/types';
 import { buildAss } from '../shared/ass';
 import { probeDuration } from './media';
@@ -18,8 +18,9 @@ export async function synthesizeVideo(
   onProgress: (progress: SynthesizeProgress) => void,
   signal?: AbortSignal
 ): Promise<string> {
-  const ffmpeg = ffmpegStatic;
-  if (!ffmpeg) throw new Error('没有找到 FFmpeg，无法合成视频');
+  const ffmpeg = await ensureFfmpeg((percent, message) =>
+    onProgress({ percent: Math.round(percent * 0.2), message })
+  );
   const videoPath = path.resolve(request.videoPath);
   if (!fs.existsSync(videoPath)) throw new Error(`找不到视频文件：${videoPath}`);
   if (!request.lines.length) throw new Error('没有字幕，无法合成');

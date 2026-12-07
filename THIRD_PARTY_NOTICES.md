@@ -11,7 +11,7 @@ SHA-256 校验，不提交进仓库。产品形态与打包方式参考了
 ## ONNX Runtime
 
 桌面端依赖 [onnxruntime-node](https://github.com/microsoft/onnxruntime)（MIT，Copyright (c) Microsoft Corporation）
-在本机执行向量模型推理，原生库随安装包分发。
+在本机执行向量模型推理；原生库不随安装包分发，首次使用本地向量模型时按需下载并逐个文件校验 SHA-256。
 
 ## BGE small zh v1.5
 
@@ -57,8 +57,10 @@ SOFTWARE.
 
 ## FFmpeg / FFmpeg.wasm
 
-浏览器插件使用 FFmpeg.wasm（GPL）处理音轨；桌面端使用 ffmpeg-static。具体版本与许可证以
-`shizi-extension/vendor/ffmpeg/` 与 `desktop/node_modules/ffmpeg-static/` 内附文件为准。
+浏览器插件内置 FFmpeg.wasm（GPL）处理音轨，文件位于 `shizi-extension/vendor/ffmpeg/`。
+桌面端不随包分发 FFmpeg：首次使用本地转录/配音/格式转换时按需下载 FFmpeg 9.0.2 essentials
+（GPLv3，gyan.dev 构建，经 npm 包 `@seankit/ffmpeg-win32-x64` 分发），校验 SHA-256 后解出 ffmpeg.exe；
+源码见 <https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz>。
 
 ## 交互设计参考
 

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { app } from 'electron';
-import ffmpegStatic from 'ffmpeg-static';
+import { ensureFfmpeg } from './ffmpeg';
 import { CONVERT_FORMATS, convertGroupOf } from '../shared/convertFormats';
 import { probeDuration } from './media';
 
@@ -49,12 +49,14 @@ export async function convertFile(
   if (!fs.existsSync(input)) throw new Error('源文件不存在');
   const format = CONVERT_FORMATS.find((item) => item.id === target);
   if (!format) throw new Error('不支持的目标格式');
-  if (!ffmpegStatic) throw new Error('缺少 ffmpeg，无法转换');
+  const ffmpeg = await ensureFfmpeg((percent, message) =>
+    onProgress(Math.round(percent * 0.2), message)
+  );
   const output = outputPath(input, format.ext);
   const duration = await probeDuration(input).catch(() => 0);
   onProgress(0, '准备转换…');
   await new Promise<void>((resolve, reject) => {
-    const child = spawn(ffmpegStatic as string, argsFor(input, output, target), {
+    const child = spawn(ffmpeg, argsFor(input, output, target), {
       windowsHide: true
     });
     let stderr = '';

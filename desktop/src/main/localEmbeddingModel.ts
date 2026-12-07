@@ -1,9 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { app } from 'electron';
 import type { InferenceSession, Tensor } from 'onnxruntime-node';
 import type { AsrDownloadProgress, LocalEmbeddingStatus } from '../shared/types';
 import { downloadTo, type RemoteFile } from './localAsrSetup';
+import { ensureOrtRuntime, ortRuntimeReady } from './ortRuntime';
 
 /**
  * 内置本地向量模型：bge-small-zh-v1.5（ONNX 量化，512 维）。
@@ -74,34 +76,55 @@ export async function downloadLocalEmbedding(
 ): Promise<LocalEmbeddingStatus> {
   const dir = localEmbeddingDir();
   const status = localEmbeddingStatus();
-  if (status.installed) return status;
   const modelPath = path.join(dir, MODEL_FILE);
   const vocabPath = path.join(dir, VOCAB_FILE);
+  const modelReady = fileSize(modelPath) === MODEL.size;
+  const vocabReady = fileSize(vocabPath) === VOCAB.size;
+  if (modelReady && vocabReady && ortRuntimeReady()) return status;
 
-  if (fileSize(modelPath) !== MODEL.size) {
+  if (!ortRuntimeReady()) {
+    try {
+      await ensureOrtRuntime(
+        (percent, message) =>
+          onProgress({
+            key: 'builtin',
+            percent: Math.round(percent * 0.4),
+            received: 0,
+            total: 0,
+            message
+          }),
+        signal
+      );
+    } catch (error) {
+      throw new Error(`本地推理组件下载失败：${(error as Error)?.message || error}`, {
+        cause: error
+      });
+    }
+  }
+  if (!modelReady) {
     await downloadTo(
       MODEL,
       modelPath,
       'builtin:model',
       (progress) =>
-        onProgress({ ...progress, percent: Math.min(95, Math.round(progress.percent * 0.95)) }),
+        onProgress({ ...progress, percent: 40 + Math.round(progress.percent * 0.52) }),
       signal
     );
   }
   onProgress({
     key: 'builtin',
-    percent: 96,
+    percent: 94,
     received: 0,
     total: 0,
     message: '模型就绪，正在校验词典…'
   });
-  if (fileSize(vocabPath) !== VOCAB.size) {
+  if (!vocabReady) {
     await downloadTo(
       VOCAB,
       vocabPath,
       'builtin:vocab',
       (progress) =>
-        onProgress({ ...progress, percent: 96 + Math.round(progress.percent * 0.04) }),
+        onProgress({ ...progress, percent: 94 + Math.round(progress.percent * 0.05) }),
       signal
     );
   }
@@ -255,9 +278,18 @@ function loadVocab(dir: string): VocabMap {
   return vocabCache;
 }
 
+async function loadRuntime(): Promise<OrtModule> {
+  // 开发/测试直接用 node_modules；安装版从按需下载的运行时目录加载。
+  if (!app.isPackaged) return (await import('onnxruntime-node')) as OrtModule;
+  const dir = await ensureOrtRuntime();
+  const entry = path.join(dir, 'node_modules', 'onnxruntime-node', 'dist', 'index.js');
+  const req = createRequire(typeof __filename === 'string' ? __filename : process.execPath);
+  return req(entry) as OrtModule;
+}
+
 async function getRuntime(): Promise<OrtModule> {
   if (!runtimePromise) {
-    runtimePromise = import('onnxruntime-node').catch((error: unknown) => {
+    runtimePromise = loadRuntime().catch((error: unknown) => {
       runtimePromise = null;
       throw new Error(
         `本地推理组件加载失败（onnxruntime-node）：${(error as Error)?.message || String(error)}`,

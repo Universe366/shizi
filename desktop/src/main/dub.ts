@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import ffmpegStatic from 'ffmpeg-static';
+import { ensureFfmpeg } from './ffmpeg';
 import type { SubtitleLine } from '../shared/types';
 import { probeDuration } from './media';
 
@@ -88,9 +88,8 @@ function atempoChain(rate: number): string {
   return parts.join(',');
 }
 
-function runFfmpeg(args: string[], signal?: AbortSignal): Promise<void> {
-  const ffmpeg = ffmpegStatic;
-  if (!ffmpeg) return Promise.reject(new Error('没有找到 FFmpeg'));
+async function runFfmpeg(args: string[], signal?: AbortSignal): Promise<void> {
+  const ffmpeg = await ensureFfmpeg();
   return new Promise((resolve, reject) => {
     const child = spawn(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', ...args], {
       windowsHide: true
@@ -139,6 +138,7 @@ export async function dubVideo(
   if (process.platform !== 'win32') throw new Error('本地配音目前只支持 Windows');
   if (!lines.length) throw new Error('没有字幕，无法配音');
   if (lines.length > 300) throw new Error('字幕超过 300 行，请先断句/精简后再配音');
+  await ensureFfmpeg((percent, message) => onProgress(Math.round(percent * 0.02), message));
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'shizi-dub-'));
   const script = path.join(work, 'tts.ps1');
   const input = path.join(work, 'lines.json');

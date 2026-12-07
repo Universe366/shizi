@@ -47,7 +47,7 @@ npm run pack                     # build + 同步插件 + NSIS，不发布
 
 ### 3.1 打包体积约束（0.220.x 起）
 
-安装包从 207MB 降到 137MB，靠的是 `package.json` 里的排除项；`src/main/packaging.test.ts` 会守住它们，不要随手删：
+安装包从 207MB 降到 109MB，靠的是 `package.json` 里的排除项；`src/main/packaging.test.ts` 会守住它们，不要随手删：
 
 | 排除 | 省下 | 原因 |
 |---|---:|---|
@@ -59,9 +59,11 @@ npm run pack                     # build + 同步插件 + NSIS，不发布
 | `opencc-js/dist/esm*` | ~3.6MB | main 走 `require`，只用 `umd` |
 | `**/*.map` | ~16MB | 运行时不需要 sourcemap |
 | yt-dlp 不随包 | ~23MB | 首次使用按需下载（带进度） |
+| ffmpeg-static 不随包 | ~30MB | 首次本地转录/配音/转换时下载（40MB tgz，校验解压后 SHA-256） |
+| onnxruntime 不随包 | ~12MB | 首次本地向量时按文件下载（约 32MB，逐个校验） |
 | KaTeX ttf/woff | ~0.8MB | 只留 woff2 |
 
-改完重新打包对比：`npm run pack` 后安装包应 ≈137MB、`win-unpacked` ≈464MB；明显变大先检查是不是删了上面的排除。
+改完重新打包对比：`npm run pack` 后安装包应 ≈109MB、`win-unpacked` ≈354MB；明显变大先检查是不是删了上面的排除。首次使用的运行时会落到 `tools/`（安装目录可写）或 `%APPDATA%\shizi\tools`。
 
 ## 4. 测试钩子
 

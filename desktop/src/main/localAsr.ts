@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import ffmpegStatic from 'ffmpeg-static';
+import { ensureFfmpeg } from './ffmpeg';
 import * as OpenCC from 'opencc-js';
 import type { AsrPlatform } from '../shared/types';
 import { localAsrStatus } from './localAsrSetup';
@@ -338,7 +338,9 @@ export async function runLocalWhisper(options: RunOptions): Promise<LocalWhisper
     // ignore
   }
   // 用 ffmpeg 的静音检测在自然停顿处补切长句；失败不影响转写结果。
-  const refined = await refineBySilence(wav, segments, options.signal).catch(() => segments);
+  const refined = await refineBySilence(wav, segments, options.signal, options.onProgress).catch(
+    () => segments
+  );
   return refined;
 }
 
@@ -372,10 +374,13 @@ export function detectSilences(text: string): SilenceRange[] {
 async function refineBySilence(
   wav: string,
   segments: LocalWhisperSegment[],
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onProgress?: (percent: number, message: string) => void
 ): Promise<LocalWhisperSegment[]> {
-  const ffmpeg = ffmpegStatic;
-  if (!ffmpeg || !segments.length) return segments;
+  if (!segments.length) return segments;
+  const ffmpeg = await ensureFfmpeg((percent, message) =>
+    onProgress?.(Math.round(percent * 0.04), message)
+  );
   const silences = await new Promise<SilenceRange[]>((resolve) => {
     const child = spawn(
       ffmpeg,

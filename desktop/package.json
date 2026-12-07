@@ -79,6 +79,9 @@
       "!node_modules/onnxruntime-node/bin/napi-v6/win32/x64/DirectML.dll",
       "!node_modules/onnxruntime-node/bin/napi-v6/win32/x64/dxcompiler.dll",
       "!node_modules/katex/**",
+      "!node_modules/ffmpeg-static/**",
+      "!node_modules/onnxruntime-node/**",
+      "!node_modules/onnxruntime-common/**",
       "!node_modules/pdf-parse/test/**",
       "!node_modules/pdf-parse/lib/pdf.js/v1.9.426/**",
       "!node_modules/pdf-parse/lib/pdf.js/v1.10.88/**",
@@ -129,10 +132,6 @@
       "owner": "Universe366",
       "repo": "shizi",
       "releaseType": "release"
-    },
-    "asarUnpack": [
-      "node_modules/ffmpeg-static/**",
-      "node_modules/onnxruntime-node/**"
-    ]
+    }
   }
 }

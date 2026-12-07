@@ -3,8 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import ffmpegStatic from 'ffmpeg-static';
 import { app } from 'electron';
+import { cachedFfmpeg } from './ffmpeg';
+import { toolsDir } from './toolsDir';
 import type {
   DownloadProbeEntry,
   DownloadProbeResult,
@@ -25,23 +26,6 @@ const YTDLP = {
     'https://ghproxy.net/https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/yt-dlp.exe'
   ]
 };
-
-function toolsDir(): string {
-  const candidates = [
-    path.join(path.dirname(app.getPath('exe')), 'tools'),
-    path.join(app.getPath('userData'), 'tools')
-  ];
-  for (const dir of candidates) {
-    try {
-      fs.mkdirSync(dir, { recursive: true });
-      fs.accessSync(dir, fs.constants.W_OK);
-      return dir;
-    } catch {
-      // 试下一个
-    }
-  }
-  return candidates[candidates.length - 1];
-}
 
 async function downloadFile(
   url: string,
@@ -364,7 +348,8 @@ export async function downloadOnlineVideo(
     args.push('--write-subs', '--write-auto-subs', '--sub-langs', 'all', '--convert-subs', 'srt');
   }
   if (options.metadata === true) args.push('--write-info-json', '--write-description');
-  if (ffmpegStatic) args.push('--ffmpeg-location', ffmpegStatic);
+  const ffmpeg = cachedFfmpeg();
+  if (ffmpeg) args.push('--ffmpeg-location', ffmpeg);
   args.push(target);
 
   report(0, isList ? `准备下载 ${options.playlistItems!.length} 个条目…` : '解析链接…');

@@ -1,10 +1,10 @@
 import { spawn } from 'node:child_process';
-import ffmpegStatic from 'ffmpeg-static';
+import { cachedFfmpeg } from './ffmpeg';
 
 /** 用 ffmpeg 读取媒体时长（秒）；读不到返回 0，ASR 仍会按分段限制处理。 */
 export function probeDuration(file: string): Promise<number> {
   return new Promise((resolve) => {
-    const ffmpeg = ffmpegStatic;
+    const ffmpeg = cachedFfmpeg();
     if (!ffmpeg) {
       resolve(0);
       return;

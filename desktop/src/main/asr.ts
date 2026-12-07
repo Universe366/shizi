@@ -5,7 +5,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import ffmpegStatic from 'ffmpeg-static';
+import { ensureFfmpeg } from './ffmpeg';
 import type {
   AppSettings,
   AsrPlatform,
@@ -132,11 +132,6 @@ async function fetchAsr(
     clearTimeout(timer);
     outerSignal?.removeEventListener('abort', forward);
   }
-}
-
-function ffmpegPath(): string {
-  if (!ffmpegStatic) throw new Error('没有找到 ffmpeg');
-  return app.isPackaged ? ffmpegStatic.replace('app.asar', 'app.asar.unpacked') : ffmpegStatic;
 }
 
 function totalFromContentRange(value: string): number {
@@ -282,8 +277,11 @@ async function runFfmpeg(
   signal: AbortSignal | undefined,
   label: string
 ): Promise<void> {
+  const binary = await ensureFfmpeg((percent, message) =>
+    onProgress('download', percent, message)
+  );
   await new Promise<void>((resolve, reject) => {
-    const proc = spawn(ffmpegPath(), args, { windowsHide: true });
+    const proc = spawn(binary, args, { windowsHide: true });
     let stderr = '';
     let settled = false;
     const abort = () => {
