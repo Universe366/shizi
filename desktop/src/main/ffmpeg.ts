@@ -127,13 +127,20 @@ async function install(
   fs.rmSync(exe, { force: true });
   const archive = path.join(dir, `ffmpeg-${VERSION}.tgz`);
   if (!(sizeOf(archive) === ARCHIVE.size && sha256(fs.readFileSync(archive)) === ARCHIVE.sha256)) {
-    await downloadTo(
-      ARCHIVE,
-      archive,
-      'ffmpeg',
-      (progress) => onProgress?.(Math.min(92, progress.percent), progress.message),
-      signal
-    );
+    try {
+      await downloadTo(
+        ARCHIVE,
+        archive,
+        'ffmpeg',
+        (progress) => onProgress?.(Math.min(92, progress.percent), progress.message),
+        signal
+      );
+    } catch (error) {
+      throw new Error(
+        `FFmpeg 下载失败（首次使用需要联网，约 40MB）：${(error as Error)?.message || error}`,
+        { cause: error }
+      );
+    }
   }
   onProgress?.(94, '解压 FFmpeg…');
   const data = extractFfmpeg(fs.readFileSync(archive));

@@ -52,7 +52,7 @@
 
 后续维护建议：**只做 bug fix + 回归测试**，不要在没有 E2E 的情况下重构这几个新模块。
 
-仓库体积：约 36MB（FFmpeg.wasm 31MB）；本地工作区约 1GB，主要是 `node_modules`。`out/`、`release/` 与 `verify/build/` 是可重新生成的构建产物，已从本地清理；需要时分别运行 `npm run build`、`npm run pack`、`node verify/bundle.js`。
+仓库体积：约 30MB（FFmpeg.wasm 28.7MB）；安装包 109MB（`win-unpacked` 354MB，FFmpeg / onnxruntime / yt-dlp 首次使用按需下载）；本地工作区约 1GB，主要是 `node_modules`。`out/`、`release/` 与 `verify/build/` 是可重新生成的构建产物，已从本地清理；需要时分别运行 `npm run build`、`npm run pack`、`node verify/bundle.js`。
 
 历史验收记录已归档到 `docs/archive/`，根目录不再放一次性清单。
 

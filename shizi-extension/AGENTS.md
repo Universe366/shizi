@@ -17,7 +17,7 @@ B 站视频侧边栏助手，**Chrome / Edge MV3 扩展**（无 Obsidian 集成�
 | `src/content/` | 双内容脚本：`page-bridge.js`（`world: "MAIN"`）+ `content.js`（ISOLATED） |
 | `src/sidepanel/` | 面板 UI 与业务逻辑 |
 | `src/shared/` | 设置、常量、跨环境工具（md5、skills 解析） |
-| `vendor/ffmpeg/` | FFmpeg.wasm 内核（**31MB，必需**，已提交入库） |
+| `vendor/ffmpeg/` | FFmpeg.wasm 内核（**28.7MB，必需**，已提交入库；压缩方法见该目录 README） |
 | `../verify/` | 自动化测试套件（**不属于扩展运行时**，加载扩展时不需要） |
 | `docs/history/` | `DEVELOPMENT-LOG.md` —— 逐轮缺陷与修复记录 |
 

@@ -1,3 +1,13 @@
+## 未发布
+
+### 体积：安装包 207MB → 109MB
+
+- 语言包只留 zh-CN/en-US；去掉 onnxruntime ARM64/DirectML/dxcompiler、旧版 pdf.js、katex、sourcemap；
+- yt-dlp / FFmpeg / onnxruntime 改为首次使用按需下载（SHA-256 校验），安装包不再内置；
+- FFmpeg 升级到 9.0.2 essentials（本地转录/配音/转换首次使用时下载约 40MB）；
+- 插件 FFmpeg.wasm core 用 wasm-opt 压到 28.7MB（重封装与 478 项面板测试通过）；
+- 验证：check 198 文件 / 1081 用例、smoke 20/20、打包版实测本地向量（512 维）与 mp3 转换。
+
 ## 0.220.0（2026-12-07）
 
 ### 贴边图标：取消自动贴边收起，改为手动 + 可配置

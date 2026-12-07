@@ -84,8 +84,10 @@ function remoteFor(file: OrtFile): RemoteFile {
   const npmmirror =
     'https://registry.npmmirror.com/' + file.pkg + '/' + VERSION + '/files/' + file.path;
   const unpkg = 'https://unpkg.com/' + file.pkg + '@' + VERSION + '/' + file.path;
-  // npmmirror 目前对 onnxruntime-common 的文件接口返回 403，优先走 unpkg。
-  const urls = file.pkg === 'onnxruntime-common' ? [unpkg, npmmirror] : [npmmirror, unpkg];
+  const jsdelivr = 'https://cdn.jsdelivr.net/npm/' + file.pkg + '@' + VERSION + '/' + file.path;
+  // npmmirror 目前对 onnxruntime-common 的文件接口返回 403，优先走 unpkg；jsDelivr 只做兜底。
+  const urls =
+    file.pkg === 'onnxruntime-common' ? [unpkg, jsdelivr, npmmirror] : [npmmirror, unpkg, jsdelivr];
   return { size: file.size, sha256: file.sha256, urls };
 }
 
@@ -121,17 +123,24 @@ async function install(
     }
     fs.mkdirSync(path.dirname(target), { recursive: true });
     const base = done;
-    await downloadTo(
-      remoteFor(file),
-      target,
-      'ort:' + file.pkg + ':' + file.path,
-      (progress) =>
-        onProgress?.(
-          Math.min(99, Math.round(((base + progress.received) / TOTAL_BYTES) * 100)),
-          '本地推理组件 ' + (index + 1) + '/' + FILES.length
-        ),
-      signal
-    );
+    try {
+      await downloadTo(
+        remoteFor(file),
+        target,
+        'ort:' + file.pkg + ':' + file.path,
+        (progress) =>
+          onProgress?.(
+            Math.min(99, Math.round(((base + progress.received) / TOTAL_BYTES) * 100)),
+            '本地推理组件 ' + (index + 1) + '/' + FILES.length
+          ),
+        signal
+      );
+    } catch (error) {
+      throw new Error(
+        `本地推理组件下载失败（${file.path}，首次使用需要联网）：${(error as Error)?.message || error}`,
+        { cause: error }
+      );
+    }
     done += file.size;
   }
   fs.writeFileSync(
