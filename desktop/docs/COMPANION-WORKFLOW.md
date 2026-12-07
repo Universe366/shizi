@@ -61,5 +61,5 @@
 | P1 | 完成 | COMPANION-EVIDENCE.md P1 |
 | P2 | 完成 | COMPANION-EVIDENCE.md P2 |
 | P3 | 完成 | COMPANION-EVIDENCE.md P3 |
-| P4 | 进行中 | check 1073 用例、smoke 21/21 |
-| P5 | 未开始 | - |
+| P4 | 完成 | COMPANION-EVIDENCE.md（check/smoke + 关键交互） |
+| P5 | 已发布 | v0.220.0（2026-12-07） |
