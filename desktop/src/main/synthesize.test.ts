@@ -9,9 +9,11 @@ import { synthesizeVideo } from './synthesize';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shizi-synth-test-'));
 const video = path.join(dir, 'input.mp4');
+// CI 的 npm 可能不执行 ffmpeg-static 的安装脚本（拿不到二进制），没有就跳过。
+const hasFfmpeg = Boolean(ffmpegStatic) && fs.existsSync(String(ffmpegStatic));
 
 beforeAll(() => {
-  if (!ffmpegStatic) return;
+  if (!hasFfmpeg || !ffmpegStatic) return;
   const result = spawnSync(
     ffmpegStatic,
     [
@@ -44,7 +46,7 @@ afterAll(() => {
 
 describe('synthesizeVideo', () => {
   it('硬字幕输出 mp4', async () => {
-    if (!ffmpegStatic) return;
+    if (!hasFfmpeg) return;
     const output = path.join(dir, 'hard.mp4');
     await synthesizeVideo(
       {
@@ -63,7 +65,7 @@ describe('synthesizeVideo', () => {
   });
 
   it('软字幕封装 mkv', async () => {
-    if (!ffmpegStatic) return;
+    if (!hasFfmpeg) return;
     const output = path.join(dir, 'soft.mkv');
     await synthesizeVideo(
       {
