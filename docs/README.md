@@ -7,7 +7,7 @@
 | 文档 | 用途 |
 |---|---|
 | [REPO-MAP.md](REPO-MAP.md) | 目录地图、文档选择、维护规则 |
-| [UI-SYSTEM.md](UI-SYSTEM.md) | UI 设计变量、统一规则与迁移范围 |
+| [UI-SYSTEM.md](UI-SYSTEM.md) | UI 设计变量、统一规则、迁移范围与 2026-12 复核 |
 | [SETTINGS-IA.md](SETTINGS-IA.md) | 设置页信息架构：常用项、高级抽屉与分组映射 |
 | [AI-NATIVE.md](AI-NATIVE.md) | AI 原生浏览路线图：三层 AI、浏览器差距矩阵、Phase 1–4 |
 | [BROWSER-FLOW.md](BROWSER-FLOW.md) | 浏览闭环规划与落地 |
@@ -25,8 +25,8 @@
 | [../desktop/docs/PLUGINS.md](../desktop/docs/PLUGINS.md) | 应用插件与浏览器扩展 |
 | [../desktop/docs/AGENT-API.md](../desktop/docs/AGENT-API.md) | 本地 Agent HTTP/MCP |
 | [EXTENSION-DESKTOP-ALIGNMENT.md](EXTENSION-DESKTOP-ALIGNMENT.md) | 插件与桌面端对齐：连接/数据/能力三层与分阶段计划 |
-| [EXTENSION-REFACTOR-PLAN.md](EXTENSION-REFACTOR-PLAN.md) | 下一阶段：插件自己跑新流程、共享 core、设置/数据迁移 |
-| [EXTENSION-PARITY.md](EXTENSION-PARITY.md) | 插件—桌面端功能差异、已修问题与暂缓项 |
+| [EXTENSION-REFACTOR-PLAN.md](EXTENSION-REFACTOR-PLAN.md) | 历史计划（0.162 时代），仅追溯；当前实现以 ALIGNMENT/README 为准 |
+| [EXTENSION-PARITY.md](EXTENSION-PARITY.md) | 插件—桌面端功能差异、已修问题与暂缓项（最后核对 0.162.57） |
 | [../desktop/docs/PLATFORMS.md](../desktop/docs/PLATFORMS.md) | AI / 检索 / ASR 平台目录 |
 
 ## 历史归档

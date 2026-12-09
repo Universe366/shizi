@@ -1,6 +1,6 @@
 # 故障排查
 
-> 适用：桌面 0.162.57 / 插件 2.20.16
+> 适用：桌面 0.221.0 / 插件 2.20.16
 > 先判断问题在哪一层：桌面启动、插件加载、桥连接、字幕抓取、AI/ASR 服务、更新。
 
 ## 1. 先收集信息
@@ -88,6 +88,19 @@ PowerShell：
 - 安装包未签名，SmartScreen 需要手动允许；
 - 不要手动修改 latest.yml 或替换 release 资产。
 
+## 按需运行时下载失败（FFmpeg / onnxruntime / yt-dlp）
+
+0.221.0 起安装包不再内置这几个运行时，首次使用才下载：
+
+| 运行时 | 触发 | 大小 | 校验 |
+|---|---|---:|---|
+| FFmpeg 9.0.2 | 本地转录 / 配音 / 格式转换 / 成片 | ~40 MB | SHA-256（解压后再校验 exe） |
+| onnxruntime 1.31.1 | 本地向量模型 / 知识库 | ~32 MB | 逐文件 SHA-256 |
+| yt-dlp | 在线视频下载 / YouTube 无字幕转写 | ~23 MB | SHA-256 |
+
+- 存放位置：安装目录可写时在 `tools/`（绿色版便携），否则 `%APPDATA%\shizi\tools`；
+- 首次使用需要联网，下载完成会复用；失败时错误信息会带上下载地址或文件名；
+- 排查：看设置 → 数据与诊断里的日志，确认 `tools/` 路径可写、系统代理和网络能访问对应镜像。
 ## 9. 数据与备份
 
 - 桌面数据库：library.db、chat.db、usage.db，位于设置的数据目录；
@@ -100,7 +113,7 @@ PowerShell：
 - 先看失败步骤：npm ci、typecheck、test、pack、release；
 - npm ci 失败优先检查 package-lock.json 是否与 package.json 同步；
 - 发布由 tag 触发，不要在本地直接 publish；
-- tag 用桌面版本号（如 v0.162.57），发布后确认 latest.yml 与 Release 资产；
+- tag 用桌面版本号（如 v0.221.0），发布后确认 latest.yml 与 Release 资产；
 - 0.162.18 曾因 image:generate 未登记 IPC 契约导致测试失败，0.162.19 补齐后重新发布成功，可作为先例。
 
 ## 11. 提交问题的最小信息
