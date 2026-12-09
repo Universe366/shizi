@@ -5,7 +5,13 @@ import { SETTINGS_GROUPS } from './components/settings/registry';
 import { askConfirm } from './components/ui/confirm';
 
 /** 设置页：左侧分类导航 + 右侧分组内容。 */
-export function SettingsPage({ onClose }: { onClose: () => void }) {
+export function SettingsPage({
+  onClose,
+  onOpenSubtitles
+}: {
+  onClose: () => void;
+  onOpenSubtitles: () => void;
+}) {
   // 默认打开「外观」：这是历史默认页，避免升级后第一眼变成代理设置。
   const [group, setGroup] = useState(
     () => SETTINGS_GROUPS.find((item) => item.id === 'appearance')?.id || SETTINGS_GROUPS[0].id
@@ -30,6 +36,19 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
       if (!ok) return;
     }
     onClose();
+  };
+
+  const openSubtitles = async () => {
+    if (dirty) {
+      const ok = await askConfirm({
+        title: '有未保存的设置',
+        description: '打开字幕面板会关闭设置，这次的修改会丢失。',
+        confirmText: '仍然打开',
+        danger: false
+      });
+      if (!ok) return;
+    }
+    onOpenSubtitles();
   };
 
   useEffect(() => {
@@ -135,7 +154,7 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
             return (
               <Fragment key={navGroup}>
                 <button
-                  className={`settings-nav-group${isOpen ? ' is-open' : ''}`}
+                  className={`settings-nav-group${isOpen ? ' is-open' : ''}${active.navGroup === navGroup ? ' is-active' : ''}`}
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpenNavGroup(isOpen ? '' : navGroup)}
@@ -168,7 +187,7 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
           })}
         </nav>
         <div className="settings-page-content" ref={contentRef}>
-          <SettingsPanel group={group} onDirtyChange={setDirty} />
+          <SettingsPanel group={group} onDirtyChange={setDirty} onOpenSubtitles={() => void openSubtitles()} />
         </div>
         {toc.length > 2 && (
           <aside className="settings-toc" aria-label="本页目录">

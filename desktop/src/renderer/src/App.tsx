@@ -1111,7 +1111,13 @@ export default function App() {
         <div className="page-host">
           {settingsOpen ? (
             <Suspense fallback={null}>
-              <SettingsPage onClose={() => setSettingsOpen(false)} />
+              <SettingsPage
+                onClose={() => setSettingsOpen(false)}
+                onOpenSubtitles={() => {
+                  setSettingsOpen(false);
+                  handleSectionSelect('subtitles');
+                }}
+              />
             </Suspense>
           ) : libraryOpen ? (
             <Suspense fallback={null}>

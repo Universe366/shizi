@@ -1649,3 +1649,7 @@ body {
 .settings-nav-group svg {
   flex: none;
 }
+
+.settings-nav-group.is-active {
+  color: var(--text);
+}

@@ -520,7 +520,9 @@ export function AiSection({
           }
         });
       return (
-        <div className="model-capabilities">
+        <details className="settings-advanced">
+          <summary>高级：模型能力覆盖</summary>
+          <div className="model-capabilities">
           <div className="model-capabilities-head">
             <span className="settings-label">模型能力</span>
             <span className="settings-hint">
@@ -583,7 +585,8 @@ export function AiSection({
               }}
             />
           </div>
-        </div>
+          </div>
+        </details>
       );
     })()}
 

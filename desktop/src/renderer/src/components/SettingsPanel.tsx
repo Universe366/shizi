@@ -21,6 +21,7 @@ import { ShortcutsSection } from './settings/ShortcutsSection';
 import { GeneralGroup } from './settings/GeneralGroup';
 import { EdgeDockSection } from './settings/EdgeDockSection';
 import { DesktopLinksSection } from './settings/DesktopLinksSection';
+import { SubtitleLinkSection } from './settings/SubtitleLinkSection';
 import { ContextSection } from './settings/ContextSection';
 import { OcrSection } from './settings/OcrSection';
 import { ImageGenSection } from './settings/ImageGenSection';
@@ -81,10 +82,12 @@ function updateText(status: UpdateStatus | null): string {
 
 export function SettingsPanel({
   group = 'all',
-  onDirtyChange
+  onDirtyChange,
+  onOpenSubtitles
 }: {
   group?: string;
   onDirtyChange?: (dirty: boolean) => void;
+  onOpenSubtitles?: () => void;
 } = {}) {
   const show = (key: string) =>
     !group || group === 'all' || group === key || Boolean(settingsQuery.trim());
@@ -1430,6 +1433,7 @@ export function SettingsPanel({
             onTestText={setCorrectionTest}
             onPreview={() => void previewCorrection()}
           />
+          <SubtitleLinkSection onOpen={() => onOpenSubtitles?.()} />
         </>
       )}
 

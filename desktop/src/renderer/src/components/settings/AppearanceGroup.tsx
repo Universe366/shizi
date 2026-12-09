@@ -22,7 +22,7 @@ export function AppearanceGroup({ value, onChange }: Props) {
     <>
       <SettingsSection title="外观" defaultOpen>
         <div className="settings-group-desc">
-          只保留真正影响观感的几项：深浅色、强调色、密度。其余交给系统默认。
+          只保留最常用的几项：深浅色、强调色、密度；更细的圆角、字号与动效放在「高级外观」。
         </div>
 
         <div className="settings-label">主题</div>
@@ -123,6 +123,46 @@ export function AppearanceGroup({ value, onChange }: Props) {
 
       </SettingsSection>
 
+      <SettingsSection title="高级外观" defaultOpen={false}>
+        <div className="settings-group-desc">
+          这些会影响整个界面。默认值已经够用，只有在需要微调或降低动效时才动。
+        </div>
+        <label className="settings-range">
+          <span>界面圆角</span>
+          <input
+            type="range"
+            min={6}
+            max={24}
+            step={1}
+            value={value.uiRadius ?? 14}
+            onChange={(event) => onChange({ uiRadius: Number(event.target.value) })}
+          />
+          <span>{value.uiRadius ?? 14}px</span>
+        </label>
+        <label className="settings-range">
+          <span>界面字号</span>
+          <input
+            type="range"
+            min={80}
+            max={160}
+            step={5}
+            value={Math.round((value.fontScale ?? 1) * 100)}
+            onChange={(event) => onChange({ fontScale: Number(event.target.value) / 100 })}
+          />
+          <span>{Math.round((value.fontScale ?? 1) * 100)}%</span>
+        </label>
+        <label className="settings-check">
+          <input
+            type="checkbox"
+            checked={value.uiMotion !== false}
+            onChange={(event) => onChange({ uiMotion: event.target.checked })}
+          />
+          界面动效
+        </label>
+        <div className="settings-hint">
+          关闭动效会同时影响侧栏、菜单和过渡动画；低配设备或减少动态干扰时可以关。
+        </div>
+      </SettingsSection>
     </>
   );
 }

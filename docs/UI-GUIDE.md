@@ -202,6 +202,9 @@ node tools/theme-check.mjs        # 明暗两套主题下主按钮与说明文�
 
 ## 6. 起始页
 
+> 本节保留的是旧版起始页（v4）的 Dock/组件模型说明；当前实现见 [`UI-SYSTEM.md`](UI-SYSTEM.md) 第 11/13 节。
+> `startWidgets` / `startDockIds` 已从设置中移除，Dock 与“用 startWidgets 控制组件”的条目不再适用。
+
 编排：`renderer/src/components/StartPageClean.tsx`；共享工具在 `components/start/`：
 
 ```
