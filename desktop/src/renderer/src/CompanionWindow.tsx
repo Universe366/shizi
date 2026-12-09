@@ -1,9 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Camera,
+  ChevronLeft,
+  CornerDownLeft,
+  Globe2,
+  History,
+  House,
+  Image as ImageIcon,
+  Maximize2,
+  MessageSquare,
+  Minus,
+  Pin,
+  PinOff,
+  Plus,
+  RotateCw,
+  Send,
+  Square,
+  X
+} from 'lucide-react';
 import type { AiPlatform, ChatConversation, ChatMessage, PageInfo, StoredChatMessage, WebReference } from '../../shared/types';
 import { Markdown } from './components/Markdown';
 import { ChatHistoryPanel } from './components/ChatHistoryPanel';
 import { ChatModelPicker, type ModelRef } from './components/ChatModelPicker';
 import { ChatMessageList } from './components/ChatMessageList';
+import { applyAppearance } from './lib/appearance';
 
 const PORTABLE_KEY = '__pet__';
 const SHOT_PROMPT = '这张截图里是什么？用 3 条说清楚重点；如果有文字、数字或报错，原样摘出来。';
@@ -78,6 +100,7 @@ export function CompanionWindow() {
     });
     void window.bsub.getSettings?.().then((result) => {
       if (alive && result?.ok) {
+        applyAppearance(result.data.settings.general);
         setPages(result.data.settings.general.sidebarPages || []);
         setPlatforms(
           result.data.settings.ai.platforms.filter(
@@ -289,8 +312,12 @@ export function CompanionWindow() {
       <header className="companion-bar">
         <span className="companion-title">拾字 · 随身</span>
         <div className="companion-tabs">
-          <button className={tab === 'chat' ? 'is-active' : ''} onClick={() => { void window.bsub.companionClosePage?.(); setTab('chat'); }}>对话</button>
-          <button className={tab === 'web' ? 'is-active' : ''} onClick={() => setTab('web')}>网页</button>
+          <button className={tab === 'chat' ? 'is-active' : ''} onClick={() => { void window.bsub.companionClosePage?.(); setTab('chat'); }}>
+            <MessageSquare size={13} /> 对话
+          </button>
+          <button className={tab === 'web' ? 'is-active' : ''} onClick={() => setTab('web')}>
+            <Globe2 size={13} /> 网页
+          </button>
         </div>
         <button
           className={`companion-action${pinned ? ' is-active' : ''}`}
@@ -301,10 +328,14 @@ export function CompanionWindow() {
             });
           }}
         >
-          📌
+          {pinned ? <PinOff size={14} /> : <Pin size={14} />}
         </button>
-        <button className="companion-action" title="展开主窗口" onClick={() => void window.bsub.companionRestoreMain?.()}>展开</button>
-        <button className="companion-close" title="关闭" onClick={() => void window.bsub.companionClose?.()}>×</button>
+        <button className="companion-action" title="展开主窗口" onClick={() => void window.bsub.companionRestoreMain?.()}>
+          <Maximize2 size={14} /> 展开
+        </button>
+        <button className="companion-close" title="关闭" onClick={() => void window.bsub.companionClose?.()}>
+          <X size={14} />
+        </button>
       </header>
       {tab === 'chat' ? (
         <div className="companion-chat">
@@ -314,7 +345,9 @@ export function CompanionWindow() {
             <div className="companion-history-popover">
           <div className="companion-history-head">
             <span>历史对话</span>
-            <button type="button" onClick={() => setHistoryOpen(false)}>← 返回</button>
+            <button type="button" onClick={() => setHistoryOpen(false)}>
+              <ChevronLeft size={13} /> 返回
+            </button>
           </div>
           <ChatHistoryPanel
             conversations={convs}
@@ -401,8 +434,12 @@ export function CompanionWindow() {
           </div>
           <div className="companion-input">
             <div className="companion-tools">
-              <button type="button" title="历史对话" aria-label="历史对话" onClick={() => setHistoryOpen((value) => !value)}>🕘</button>
-              <button type="button" title="新对话" aria-label="新对话" onClick={() => void newChat()}>＋</button>
+              <button type="button" title="历史对话" aria-label="历史对话" onClick={() => setHistoryOpen((value) => !value)}>
+                <History size={14} />
+              </button>
+              <button type="button" title="新对话" aria-label="新对话" onClick={() => void newChat()}>
+                <Plus size={14} />
+              </button>
               <button
                 type="button"
                 title="截图并添加"
@@ -434,7 +471,7 @@ export function CompanionWindow() {
                   void send(SHOT_PROMPT, [shot.dataUrl]);
                 }}
               >
-                📷
+                <Camera size={14} />
               </button>
               <input
                 ref={fileRef}
@@ -455,9 +492,11 @@ export function CompanionWindow() {
                   }
                 }}
               />
-              <button type="button" title="添加图片" aria-label="添加图片" onClick={() => fileRef.current?.click()} disabled={images.length >= 3}>🖼</button>
+              <button type="button" title="添加图片" aria-label="添加图片" onClick={() => fileRef.current?.click()} disabled={images.length >= 3}>
+                <ImageIcon size={14} />
+              </button>
               <button type="button" title="联网搜索" aria-label="联网搜索" className={webOn ? 'is-active' : ''} onClick={() => setWebOn((value) => !value)}>
-                🌐
+                <Globe2 size={14} />
               </button>
 
             </div>
@@ -527,10 +566,12 @@ export function CompanionWindow() {
                   setStream('');
                 }}
               >
-                停止
+                <Square size={12} /> 停止
               </button>
             ) : (
-              <button onClick={() => void send()} disabled={!input.trim()}>发送</button>
+              <button onClick={() => void send()} disabled={!input.trim()}>
+                <Send size={13} /> 发送
+              </button>
             )}
             </div>
           </div>
@@ -554,9 +595,15 @@ export function CompanionWindow() {
               void window.bsub.companionOpenUrl?.(target);
             }}
           >
-            <button type="button" title="后退" onClick={() => void window.bsub.companionWebBack?.()}>←</button>
-            <button type="button" title="前进" onClick={() => void window.bsub.companionWebForward?.()}>→</button>
-            <button type="button" title="刷新" onClick={() => void window.bsub.companionWebReload?.()}>↻</button>
+            <button type="button" title="后退" onClick={() => void window.bsub.companionWebBack?.()}>
+              <ArrowLeft size={14} />
+            </button>
+            <button type="button" title="前进" onClick={() => void window.bsub.companionWebForward?.()}>
+              <ArrowRight size={14} />
+            </button>
+            <button type="button" title="刷新" onClick={() => void window.bsub.companionWebReload?.()}>
+              <RotateCw size={14} />
+            </button>
             <button
               type="button"
               title="回到起始页"
@@ -565,7 +612,7 @@ export function CompanionWindow() {
                 void window.bsub.companionClosePage?.();
               }}
             >
-              ⌂
+              <House size={14} />
             </button>
             <select
               className="companion-engine"
@@ -586,14 +633,20 @@ export function CompanionWindow() {
               onChange={(event) => setAddress(event.target.value)}
               placeholder="搜索或输入网址"
             />
-            <button type="submit" title="打开">↵</button>
+            <button type="submit" title="打开">
+              <CornerDownLeft size={14} />
+            </button>
           </form>
           <div className="companion-web-status">
             <span className="companion-web-title">{webLoading ? '加载中…' : webTitle}</span>
             <span className="companion-zoom">
-              <button type="button" onClick={() => { void window.bsub.companionWebZoom?.("out").then((r) => { if (r?.ok) setZoom(r.data); }); }}>−</button>
+              <button type="button" onClick={() => { void window.bsub.companionWebZoom?.("out").then((r) => { if (r?.ok) setZoom(r.data); }); }}>
+                <Minus size={12} />
+              </button>
               <button type="button" title="重置缩放" onClick={() => { void window.bsub.companionWebZoom?.("reset").then((r) => { if (r?.ok) setZoom(r.data); }); }}>{Math.round(zoom * 100)}%</button>
-              <button type="button" onClick={() => { void window.bsub.companionWebZoom?.("in").then((r) => { if (r?.ok) setZoom(r.data); }); }}>＋</button>
+              <button type="button" onClick={() => { void window.bsub.companionWebZoom?.("in").then((r) => { if (r?.ok) setZoom(r.data); }); }}>
+                <Plus size={12} />
+              </button>
             </span>
           </div>
           <div className="companion-start">

@@ -1560,3 +1560,33 @@ body {
       var(--bg);
   }
 }
+
+/* 浏览器顶栏不参与玻璃：WebContentsView 是不透明页面，半透明顶栏只会在网页上方形成一条割裂的带。
+   玻璃留给侧栏、设置页、起始页与浮层；顶栏保持实色，与网页内容连成一片。 */
+.app-shell {
+  background:
+    radial-gradient(1000px 620px at 0% -8%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 62%),
+    radial-gradient(760px 480px at 100% 0%, color-mix(in srgb, var(--brand) 5%, transparent), transparent 55%),
+    var(--bg);
+}
+
+.app-shell .app-titlebar,
+.app-shell:not(.vertical-tabs) .tab-strip,
+.app-shell .address-bar {
+  background: var(--surface);
+  backdrop-filter: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.app-shell .app-titlebar {
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+.app-shell:not(.vertical-tabs) .tab-strip {
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+.app-shell .address-bar {
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+}
