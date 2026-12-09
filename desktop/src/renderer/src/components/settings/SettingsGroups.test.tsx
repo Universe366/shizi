@@ -25,7 +25,6 @@ const value = {
   searchEngineCustom: '',
   verticalTabs: false,
   petEnabled: false,
-  assistantEnabled: false,
   petX: 0,
   petY: 0
 } as AppSettings['general'];

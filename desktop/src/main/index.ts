@@ -11,7 +11,6 @@ import { applyProxy } from './proxy';
 import { disposeMcpClients } from './mcp';
 import { disposeMcpSubscriptions, restoreMcpSubscriptions } from './mcpSubscriptions';
 import { disposeDictation, initDictation } from './dictation';
-import { disposeQuickAsk } from './quickAsk';
 import { closeChatStore } from './chatStore';
 import { setCloseDecisionHandler, setCloseShownHandler } from './ipc/settings';
 
@@ -558,7 +557,6 @@ app.on('before-quit', () => {
   disposeMcpClients();
   disposeMcpSubscriptions();
   disposeDictation();
-  disposeQuickAsk();
   closeChatStore();
   closeLibrary();
 });

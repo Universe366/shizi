@@ -1670,3 +1670,52 @@ body {
   font-size: 13px;
   line-height: 1.25;
 }
+
+/* 设置页输入/选择：不用聚焦才看得出可交互；边框、底色、箭头和 hover 都要明确 */
+.settings-page .settings-input,
+.settings-page .settings-search-input,
+.settings-page select.settings-input,
+.settings-page textarea.settings-input,
+.settings-page .mini-select {
+  border: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
+  background-color: color-mix(in srgb, var(--surface) 94%, var(--text) 5%);
+  box-shadow: inset 0 1px 2px color-mix(in srgb, #000 6%, transparent);
+}
+
+.settings-page .settings-input:hover,
+.settings-page .settings-search-input:hover,
+.settings-page select.settings-input:hover,
+.settings-page textarea.settings-input:hover,
+.settings-page .mini-select:hover {
+  border-color: color-mix(in srgb, var(--text) 38%, transparent);
+}
+
+.settings-page .settings-input:focus,
+.settings-page .settings-search-input:focus,
+.settings-page select.settings-input:focus,
+.settings-page textarea.settings-input:focus,
+.settings-page .mini-select:focus {
+  border-color: var(--accent);
+  background-color: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+  outline: none;
+}
+
+.settings-page .settings-input::placeholder,
+.settings-page .settings-search-input::placeholder,
+.settings-page textarea.settings-input::placeholder {
+  color: color-mix(in srgb, var(--text) 52%, transparent);
+}
+
+.settings-page select.settings-input {
+  appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23838a94' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+.settings-page select.settings-input option {
+  background: var(--surface);
+  color: var(--text);
+}

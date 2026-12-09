@@ -4,7 +4,6 @@ import { app, BrowserWindow, ClipboardItem, clipboard, dialog, ipcMain, Menu, na
 import { applyAutoStart } from '../autoStart';
 import { applyProxy } from '../proxy';
 import { applyDictation } from '../dictation';
-import { applyQuickAsk } from '../quickAsk';
 import { resetMcpSession } from '../mcp';
 import {
   getDefaultBrowserStatus,
@@ -299,7 +298,6 @@ export function registerSettingsIpc(ctx: IpcContext): void {
         applyAutoStart(saved.general.autoStart === true);
         await applyProxy(saved);
         applyDictation(saved);
-        applyQuickAsk(saved);
         applyPetSettings();
         await restartBridge(ctx.win);
         refreshDockIcon();

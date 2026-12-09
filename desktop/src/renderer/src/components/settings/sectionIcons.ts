@@ -75,8 +75,6 @@ const SECTION_ICONS: Record<string, IconComponent> = {
   '技能（Skills）': Puzzle,
   浏览器插件连接: Cable,
   '本地接口（Agent）': Terminal,
-  桌面助手: Monitor,
-  全局取词: MousePointer2,
   桌面宠物: Sparkles,
   桌宠位置: Monitor,
   桌宠交互: MousePointer2,

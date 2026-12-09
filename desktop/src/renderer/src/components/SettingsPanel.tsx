@@ -20,12 +20,10 @@ import { BrowserToolbarSection } from './settings/BrowserToolbarSection';
 import { ShortcutsSection } from './settings/ShortcutsSection';
 import { GeneralGroup } from './settings/GeneralGroup';
 import { EdgeDockSection } from './settings/EdgeDockSection';
-import { DesktopLinksSection } from './settings/DesktopLinksSection';
 import { SubtitleLinkSection } from './settings/SubtitleLinkSection';
 import { ContextSection } from './settings/ContextSection';
 import { OcrSection } from './settings/OcrSection';
 import { ImageGenSection } from './settings/ImageGenSection';
-import { QuickAskSection } from './settings/QuickAskSection';
 import { ReadingGroup } from './settings/ReadingGroup';
 import { SessionsGroup } from './settings/SessionsGroup';
 import { McpSection } from './settings/McpSection';
@@ -1434,18 +1432,6 @@ export function SettingsPanel({
             onPreview={() => void previewCorrection()}
           />
           <SubtitleLinkSection onOpen={() => onOpenSubtitles?.()} />
-        </>
-      )}
-
-      {show('desktop') && (
-        <>
-          <QuickAskSection
-            value={draft.general.quickAsk}
-            onChange={(patch) =>
-              updateGeneral({ quickAsk: { ...draft.general.quickAsk, ...patch } })
-            }
-          />
-          <DesktopLinksSection />
         </>
       )}
 

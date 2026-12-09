@@ -32,10 +32,9 @@ describe('设置的持久化字段', () => {
     fs.rmSync(state.dir, { recursive: true, force: true });
   });
 
-  it('桌宠 / 悬浮球 / 搜索引擎保存后不会丢', () => {
+  it('桌宠 / 搜索引擎保存后不会丢', () => {
     const settings = loadSettings();
     settings.general.petEnabled = true;
-    settings.general.assistantEnabled = true;
     settings.general.petX = 120;
     settings.general.petY = 80;
     settings.general.petSize = 140;
@@ -49,7 +48,6 @@ describe('设置的持久化字段', () => {
 
     const reloaded = loadSettings();
     expect(reloaded.general.petEnabled).toBe(true);
-    expect(reloaded.general.assistantEnabled).toBe(true);
     expect(reloaded.general.petX).toBe(120);
     expect(reloaded.general.petY).toBe(80);
     expect(reloaded.general.petSize).toBe(140);

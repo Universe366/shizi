@@ -1388,8 +1388,6 @@ export interface AppSettings {
     selectionToolbar: boolean;
     /** 桌面宠物悬浮窗 */
     petEnabled: boolean;
-    /** 主窗口右下角的 AI 悬浮球 */
-    assistantEnabled: boolean;
     /** 宠物窗口位置（0 表示自动放在右下角） */
     petX: number;
     /** 桌宠大小（px） */
@@ -1516,11 +1514,6 @@ export interface AppSettings {
       accelerator: string;
       /** 识别后自动模拟 Ctrl+V */
       autoPaste: boolean;
-    };
-    /** 全局快捷取词：任意应用选中文字后热键唤起桌宠 */
-    quickAsk: {
-      enabled: boolean;
-      accelerator: string;
     };
     /** 主题强调色（#rrggbb），colorScheme=custom 时生效 */
     accentColor: string;

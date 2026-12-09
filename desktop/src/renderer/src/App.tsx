@@ -71,7 +71,6 @@ export default function App() {
   const [plugins, setPlugins] = useState<PluginInfo[]>([]);
   const [verticalTabs, setVerticalTabs] = useState(true);
   const [browserToolbar, setBrowserToolbar] = useState<BrowserToolbarSettings>(DEFAULT_BROWSER_TOOLBAR);
-  const [assistantEnabled, setAssistantEnabled] = useState(false);
   const [dragSnapshot, setDragSnapshot] = useState<string | null>(null);
   const [hasUpdate, setHasUpdate] = useState(false);
   const [wizard, setWizard] = useState<SettingsSnapshot | null>(null);
@@ -231,7 +230,6 @@ export default function App() {
         panelLayout?: PanelLayout;
         alwaysOnTop?: boolean;
         verticalTabs?: boolean;
-        assistantEnabled?: boolean;
         petEnabled?: boolean;
         siteDarkDisabled?: string[];
       };
@@ -249,7 +247,6 @@ export default function App() {
         (snapshot.settings.general as { browserToolbar?: unknown }).browserToolbar
       )
     );
-    setAssistantEnabled(snapshot.settings.general.assistantEnabled === true);
     setSiteDarkDisabled(snapshot.settings.general.siteDarkDisabled || []);
   };
 
@@ -1229,20 +1226,6 @@ export default function App() {
           );
         }}
       />
-
-      {assistantEnabled && (
-        <button
-          className="assistant-ball"
-          title="拾字 AI 助手"
-          onClick={() => {
-            setSettingsOpen(false);
-            setStartOpen(false);
-            handleSectionSelect('chat');
-          }}
-        >
-          AI
-        </button>
-      )}
 
       <SpeechBar />
       <CommandPalette

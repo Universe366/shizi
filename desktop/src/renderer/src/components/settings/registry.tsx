@@ -13,7 +13,6 @@ import {
   RefreshCw,
   Search,
   Settings,
-  Sparkles,
   Type
 } from 'lucide-react';
 
@@ -100,14 +99,6 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     navGroup: '语音与文字',
     tips: ['OCR 只负责把图片变成文字；术语表用于修正专有名词。'],
     icon: Type
-  },
-  {
-    id: 'desktop',
-    label: '桌面助手',
-    description: '全局取词、随身窗口与桌宠入口',
-    navGroup: '桌面与扩展',
-    tips: ['桌宠的详细设置：右键桌宠打开。', '随身窗口可以用双击贴边图标或 Ctrl+Alt+C 打开。'],
-    icon: Sparkles
   },
   {
     id: 'edgeDock',

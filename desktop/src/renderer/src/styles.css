@@ -9235,28 +9235,6 @@ html[data-density='compact'] .chat-history-row {
   color: var(--danger);
 }
 
-/* 主窗口右下角的 AI 悬浮球（保留原样） */
-.assistant-ball {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  z-index: 40;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  border: 0;
-  background: linear-gradient(150deg, #ff9dc0, #ff6aa6);
-  color: #fff;
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 8px 20px rgba(255, 106, 166, 0.4);
-}
-
-.assistant-ball:hover {
-  transform: translateY(-2px);
-}
-
 /* 桌宠窗口背景透明 */
 .is-pet-window,
 .is-pet-window body,

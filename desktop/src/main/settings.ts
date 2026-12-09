@@ -181,7 +181,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
     edgeDockDoubleClick: true,
     selectionToolbar: true,
     petEnabled: false,
-    assistantEnabled: false,
     petX: 0,
     petY: 0,
     petSize: 96,
@@ -248,10 +247,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
       enabled: false,
       accelerator: 'Control+Alt+V',
       autoPaste: true
-    },
-    quickAsk: {
-      enabled: false,
-      accelerator: 'Control+Alt+X'
     },
     accentColor: '#22637a',
     colorScheme: 'custom',
@@ -571,7 +566,6 @@ function normalize(input: unknown): AppSettings {
       base.general.browserToolbar = normalizeBrowserToolbar(raw.general.browserToolbar);
       base.general.panelLayout = normalizePanelLayout(raw.general.panelLayout);
       base.general.petEnabled = raw.general.petEnabled === true;
-      base.general.assistantEnabled = raw.general.assistantEnabled === true;
       base.general.petX = Number(raw.general.petX) || 0;
       const petSize = Number(raw.general.petSize);
       base.general.petSize = Number.isFinite(petSize)
@@ -747,12 +741,6 @@ function normalize(input: unknown): AppSettings {
         const accelerator = String(dictation.accelerator || '').trim().slice(0, 60);
         base.general.dictation.accelerator = accelerator || 'Control+Alt+V';
         base.general.dictation.autoPaste = dictation.autoPaste !== false;
-      }
-      const quickAsk = raw.general.quickAsk;
-      if (quickAsk && typeof quickAsk === 'object') {
-        base.general.quickAsk.enabled = quickAsk.enabled === true;
-        const accelerator = String(quickAsk.accelerator || '').trim().slice(0, 60);
-        base.general.quickAsk.accelerator = accelerator || 'Control+Alt+X';
       }
       const accent = String(raw.general.accentColor || '').trim();
       const colorScheme = isColorSchemeId(raw.general.colorScheme)
