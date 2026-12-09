@@ -158,8 +158,13 @@ export function GeneralGroup({ value, onChange }: Props) {
       <label className="settings-check">
         <input
           type="checkbox"
-          checked={value.edgeDockIconVisible !== false}
-          onChange={(event) => onChange({ edgeDockIconVisible: event.target.checked })}
+          checked={value.edgeDock !== false && value.edgeDockIconVisible !== false}
+          onChange={(event) =>
+            onChange({
+              edgeDock: event.target.checked,
+              edgeDockIconVisible: event.target.checked
+            })
+          }
         />
         显示贴边图标：启动后常驻桌面，单击显示/隐藏主窗口
       </label>
