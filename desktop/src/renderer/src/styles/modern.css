@@ -1616,40 +1616,57 @@ body {
   opacity: 0;
   pointer-events: none;
 }
+/* 设置导航：所有分组直接展开，不让用户先点开分组；窗口不够高时滚动，滚动条可见 */
+.settings-nav {
+  gap: 1px;
+  padding: 2px 4px 12px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
 
-/* 设置导航：五个分组标题始终可见，展开当前分组，避免 15 个条目把下方分类挤出视口 */
-.settings-nav-group {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  margin: 10px 0 2px;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: 8px;
+.settings-nav::-webkit-scrollbar {
+  width: 6px;
+}
+
+.settings-nav::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+.settings-nav::-webkit-scrollbar-track {
   background: transparent;
+}
+
+.settings-nav-group {
+  margin: 7px 0 1px;
+  padding: 2px 9px;
   color: var(--faint);
-  font: inherit;
-  font-size: var(--fs-xs);
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  text-align: left;
-  cursor: pointer;
-}
-
-.settings-nav-group:hover {
-  background: var(--surface-2);
-  color: var(--muted);
-}
-
-.settings-nav-group.is-open {
-  color: var(--muted);
-}
-
-.settings-nav-group svg {
-  flex: none;
+  line-height: 1.45;
 }
 
 .settings-nav-group.is-active {
   color: var(--text);
+}
+
+.settings-nav-item {
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+}
+
+.settings-nav-item > svg {
+  width: 15px;
+  height: 15px;
+  margin-top: 0;
+}
+
+.settings-nav-label {
+  font-size: 13px;
+  line-height: 1.25;
 }
