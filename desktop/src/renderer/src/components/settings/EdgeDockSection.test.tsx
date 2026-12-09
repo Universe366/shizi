@@ -1,0 +1,34 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { AppSettings } from '../../../../shared/types';
+import { EdgeDockSection } from './EdgeDockSection';
+
+const value = {
+  edgeDock: true,
+  edgeDockIconVisible: true,
+  edgeDockIconOpacity: 0.55,
+  edgeDockIconPeek: true,
+  edgeDockDoubleClick: true
+} as AppSettings['general'];
+
+describe('EdgeDockSection', () => {
+  afterEach(cleanup);
+
+  it('主开关同时写 edgeDock 与 edgeDockIconVisible', () => {
+    const onChange = vi.fn();
+    render(<EdgeDockSection value={value} onChange={onChange} />);
+    fireEvent.click(screen.getByLabelText('启用贴边图标'));
+    expect(onChange).toHaveBeenCalledWith({
+      edgeDock: false,
+      edgeDockIconVisible: false
+    });
+  });
+
+  it('双击开关回传局部补丁', () => {
+    const onChange = vi.fn();
+    render(<EdgeDockSection value={value} onChange={onChange} />);
+    fireEvent.click(screen.getByLabelText('双击图标打开随身窗口'));
+    expect(onChange).toHaveBeenCalledWith({ edgeDockDoubleClick: false });
+  });
+});

@@ -228,7 +228,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
     ],
     startWallpaper: 'aurora',
     startWallpaperImage: '',
-    startWidgets: ['weather', 'todo', 'pomodoro', 'notes', 'hot', 'recent', 'history', 'quote'],
     startWeather: true,
     startCity: '上海',
     startHotSearch: false,
@@ -897,28 +896,6 @@ function normalize(input: unknown): AppSettings {
         typeof raw.general.startBingCopyright === 'string'
           ? raw.general.startBingCopyright.slice(0, 200)
           : '';
-      base.general.startDockIds = Array.isArray(raw.general.startDockIds)
-        ? (raw.general.startDockIds as unknown[])
-            .map((item) => String(item || '').trim())
-            .filter((item, index, list) => Boolean(item) && list.indexOf(item) === index)
-            .slice(0, 8)
-        : [];
-      const widgetIds = [
-        'weather',
-        'todo',
-        'pomodoro',
-        'notes',
-        'hot',
-        'recent',
-        'history',
-        'quote'
-      ];
-      base.general.startWidgets = Array.isArray(raw.general.startWidgets)
-        ? (raw.general.startWidgets as unknown[])
-            .map(String)
-            .filter((id, index, list) => widgetIds.includes(id) && list.indexOf(id) === index)
-        : widgetIds;
-      if (!base.general.startWidgets.length) base.general.startWidgets = widgetIds;
       base.general.startWeather = raw.general.startWeather !== false;
       const siteZoom: Record<string, number> = {};
       if (raw.general.siteZoom && typeof raw.general.siteZoom === 'object') {

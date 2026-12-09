@@ -892,6 +892,7 @@ const api: BsubApi = {
     ipcRenderer.invoke('dialog:pick-file', options) as Promise<Result<string | null>>,
   openExternal: (url: string) => ipcRenderer.invoke('system:open-external', url) as Promise<void>,
   dockWindow: () => ipcRenderer.invoke('window:dock') as Promise<Result<boolean>>,
+  companionOpen: () => ipcRenderer.invoke('companion:open') as Promise<Result<boolean>>,
   companionClose: () => ipcRenderer.invoke('companion:close') as Promise<Result<boolean>>,
   petDockEvent: (type: string, payload?: unknown) => ipcRenderer.send('pet:dock-event', type, payload),
   onPetDock: (cb: (state: { enabled: boolean; offset: { x: number; y: number } }) => void) =>

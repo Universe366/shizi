@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { ChevronDown, ChevronRight, X } from 'lucide-react';
 import { SettingsPanel } from './components/SettingsPanel';
 import { SETTINGS_GROUPS } from './components/settings/registry';
 import { askConfirm } from './components/ui/confirm';
@@ -10,6 +10,7 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
   const [group, setGroup] = useState(
     () => SETTINGS_GROUPS.find((item) => item.id === 'appearance')?.id || SETTINGS_GROUPS[0].id
   );
+  const [openNavGroup, setOpenNavGroup] = useState('基础');
   const [dirty, setDirty] = useState(false);
   const [toc, setToc] = useState<Array<{ title: string }>>([]);
   const [activeToc, setActiveToc] = useState(0);
@@ -128,23 +129,40 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
 
       <div className="settings-page-body">
         <nav className="settings-nav">
-          {SETTINGS_GROUPS.map((item, index) => {
-            const ItemIcon = item.icon;
-            const startsGroup =
-              index === 0 || SETTINGS_GROUPS[index - 1].navGroup !== item.navGroup;
+          {Array.from(new Set(SETTINGS_GROUPS.map((item) => item.navGroup))).map((navGroup) => {
+            const items = SETTINGS_GROUPS.filter((item) => item.navGroup === navGroup);
+            const isOpen = openNavGroup === navGroup;
             return (
-              <Fragment key={item.id}>
-                {startsGroup && <div className="settings-nav-group">{item.navGroup}</div>}
+              <Fragment key={navGroup}>
                 <button
-                  className={`settings-nav-item${group === item.id ? ' is-active' : ''}`}
-                  title={item.description}
-                  onClick={() => setGroup(item.id)}
+                  className={`settings-nav-group${isOpen ? ' is-open' : ''}`}
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenNavGroup(isOpen ? '' : navGroup)}
                 >
-                  <ItemIcon size={15} />
-                  <span className="settings-nav-text">
-                    <span className="settings-nav-label">{item.label}</span>
-                  </span>
+                  <span>{navGroup}</span>
+                  {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                 </button>
+                {isOpen &&
+                  items.map((item) => {
+                    const ItemIcon = item.icon;
+                    return (
+                      <button
+                        key={item.id}
+                        className={`settings-nav-item${group === item.id ? ' is-active' : ''}`}
+                        title={item.description}
+                        onClick={() => {
+                          setGroup(item.id);
+                          setOpenNavGroup(navGroup);
+                        }}
+                      >
+                        <ItemIcon size={15} />
+                        <span className="settings-nav-text">
+                          <span className="settings-nav-label">{item.label}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
               </Fragment>
             );
           })}

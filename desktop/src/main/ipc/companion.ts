@@ -11,6 +11,7 @@ import {
   companionWebNavigate,
   companionWebOpen,
   getCompanionWindow,
+  openCompanionWindow,
   restoreFromCompanion,
   setCompanionClosedHandler
 } from '../companion';
@@ -29,6 +30,11 @@ function normalizeUrl(raw: string): string {
 }
 
 export function registerCompanionIpc(): void {
+  ipcMain.handle('companion:open', () => {
+    openCompanionWindow();
+    return ok(true);
+  });
+
   ipcMain.handle('companion:close', (event) => {
     companionWebClose();
     closeCompanionWindow(event.sender);

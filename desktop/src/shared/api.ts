@@ -722,6 +722,7 @@ export interface BsubApi {
   }): Promise<Result<string | null>>;
   openExternal(url: string): Promise<void>;
   dockWindow(): Promise<import('./types').Result<boolean>>;
+  companionOpen(): Promise<import('./types').Result<boolean>>;
   companionClose(): Promise<import('./types').Result<boolean>>;
   petDockEvent(type: string, payload?: unknown): void;
   onPetDock(cb: (state: { enabled: boolean; offset: { x: number; y: number } }) => void): () => void;

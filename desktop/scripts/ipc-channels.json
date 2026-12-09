@@ -83,6 +83,7 @@
   "companion:close",
   "companion:close-page",
   "companion:get-always-on-top",
+  "companion:open",
   "companion:open-page",
   "companion:open-url",
   "companion:restore-main",

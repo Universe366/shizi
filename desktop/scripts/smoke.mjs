@@ -782,9 +782,9 @@ try {
       await evaluate(
         ws,
         `(async () => {
-          // 切到「通用」，改主页地址；起始页城市设置已经不存在了。
+          // 切到「启动与窗口」，改主页地址；起始页城市设置已经不存在了。
           [...document.querySelectorAll('.settings-nav-item')]
-            .find((el) => el.textContent?.includes('通用'))
+            .find((el) => el.textContent?.includes('启动与窗口'))
             ?.click();
           await new Promise((r) => setTimeout(r, 300));
           const input = [...document.querySelectorAll('.settings-input')].find(

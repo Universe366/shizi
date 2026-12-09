@@ -19,6 +19,8 @@ import { AppearanceGroup } from './settings/AppearanceGroup';
 import { BrowserToolbarSection } from './settings/BrowserToolbarSection';
 import { ShortcutsSection } from './settings/ShortcutsSection';
 import { GeneralGroup } from './settings/GeneralGroup';
+import { EdgeDockSection } from './settings/EdgeDockSection';
+import { DesktopLinksSection } from './settings/DesktopLinksSection';
 import { ContextSection } from './settings/ContextSection';
 import { OcrSection } from './settings/OcrSection';
 import { ImageGenSection } from './settings/ImageGenSection';
@@ -30,7 +32,6 @@ import { SitePermissionsSection } from './settings/SitePermissionsSection';
 import { SkillsSection } from './settings/SkillsSection';
 import { TtsSection } from './settings/TtsSection';
 import { VoiceInputSection } from './settings/VoiceInputSection';
-import { SettingsSection } from './settings/SettingsSection';
 import { UsageSection } from './settings/UsageSection';
 import { UpdateSection } from './settings/UpdateSection';
 import { Loader2, Save, Search } from 'lucide-react';
@@ -1354,9 +1355,15 @@ export function SettingsPanel({
           <BrowserToolbarSection value={draft.general} onChange={(patch) => updateGeneral(patch)} />
           <AddressSearchGroup value={draft.general} onChange={(patch) => updateGeneral(patch)} />
           <ReadingGroup value={draft.general} onChange={(patch) => updateGeneral(patch)} />
+          <SitePermissionsSection
+            items={sitePermissions}
+            onRevoke={(origin, permission) => void revokePermission(origin, permission)}
+            onRefresh={() => void refreshSitePermissions()}
+            onClear={() => void clearPermissions()}
+          />
         </>
       )}
-      {show('voice') && (
+      {show('speech') && (
         <>
           <AsrSection
             draft={draft}
@@ -1377,7 +1384,7 @@ export function SettingsPanel({
         </>
       )}
 
-      {show('voice') && (
+      {show('speech') && (
         <>
           <TtsSection
             value={draft.tts}
@@ -1389,17 +1396,17 @@ export function SettingsPanel({
               updateGeneral({ dictation: { ...draft.general.dictation, ...patch } })
             }
           />
+        </>
+      )}
+
+      {show('text') && (
+        <>
           <OcrSection
             value={draft.ocr}
             onChange={(patch) => setDraft({ ...draft, ocr: { ...draft.ocr, ...patch } })}
             ai={draft.ai}
             onAiChange={(patch) => updateAi(patch)}
           />
-        </>
-      )}
-
-      {show('voice') && (
-        <>
           <CorrectionSection
             value={draft.correction}
             ai={draft.ai}
@@ -1434,7 +1441,12 @@ export function SettingsPanel({
               updateGeneral({ quickAsk: { ...draft.general.quickAsk, ...patch } })
             }
           />
+          <DesktopLinksSection />
         </>
+      )}
+
+      {show('edgeDock') && (
+        <EdgeDockSection value={draft.general} onChange={(patch) => updateGeneral(patch)} />
       )}
 
 
@@ -1458,11 +1470,11 @@ export function SettingsPanel({
       />
       )}
 
-      {show('ai') && (
+      {show('chat') && (
         <ContextSection value={draft.ai} onChange={(patch) => updateAi(patch)} />
       )}
 
-      {show('ai') && (
+      {show('chat') && (
       <PromptSection
         value={draft.prompt}
         ai={draft.ai}
@@ -1474,7 +1486,7 @@ export function SettingsPanel({
       />
       )}
 
-      {show('ai') && (
+      {show('aiTools') && (
         <>
           <ImageGenSection
             value={draft.image}
@@ -1483,7 +1495,7 @@ export function SettingsPanel({
         </>
       )}
 
-      {show('ai') && (
+      {show('aiTools') && (
       <SearchSection
         draft={draft}
         activeSearch={activeSearch}
@@ -1545,6 +1557,11 @@ export function SettingsPanel({
             onRefreshAll={() => void refreshAllSkills()}
             onInstall={(template) => installSkillTemplate(template)}
           />
+        </>
+      )}
+
+      {show('integrations') && (
+        <>
           <PluginsSection />
           <BrowserExtensionsSection />
           <BridgeSection
@@ -1559,7 +1576,7 @@ export function SettingsPanel({
       )}
 
 
-      {show('data') && (
+      {show('about') && (
       <UpdateSection
         version={version}
         status={updateState}
@@ -1590,29 +1607,21 @@ export function SettingsPanel({
       )}
 
       {show('data') && (
-        <SettingsSection title="维护与诊断" defaultOpen={false}>
-          <UsageSection
-            value={draft.usage}
-            onChange={(patch) => setDraft({ ...draft, usage: { ...draft.usage, ...patch } })}
-            bare
-          />
-          <DiagnosticsSection
-            diagnostics={diagnostics}
-            fallbackVersion={version}
-            fallbackDataDir={dataDir}
-            onRefresh={() => void refreshDiagnostics()}
-            onCopy={() => void copyDiagnostics()}
-            onExport={() => void exportDiag()}
-            bare
-          />
-          <SitePermissionsSection
-            items={sitePermissions}
-            onRevoke={(origin, permission) => void revokePermission(origin, permission)}
-            onRefresh={() => void refreshSitePermissions()}
-            onClear={() => void clearPermissions()}
-            bare
-          />
-        </SettingsSection>
+        <UsageSection
+          value={draft.usage}
+          onChange={(patch) => setDraft({ ...draft, usage: { ...draft.usage, ...patch } })}
+        />
+      )}
+
+      {show('about') && (
+        <DiagnosticsSection
+          diagnostics={diagnostics}
+          fallbackVersion={version}
+          fallbackDataDir={dataDir}
+          onRefresh={() => void refreshDiagnostics()}
+          onCopy={() => void copyDiagnostics()}
+          onExport={() => void exportDiag()}
+        />
       )}
 
       {clearDataOpen && <ClearBrowsingDataDialog onClose={() => setClearDataOpen(false)} />}
