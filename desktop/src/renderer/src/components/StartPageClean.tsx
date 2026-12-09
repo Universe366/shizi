@@ -60,6 +60,7 @@ type General = AppSettings['general'];
 
 export interface StartPageCleanProps {
   onNavigate: (input: string) => void;
+  onActivateTab: (id: string) => void;
   onOpenLibrary: () => void;
   onOpenHistory: () => void;
   onOpenTasks: () => void;
@@ -203,6 +204,7 @@ function readImage(file: File): Promise<string> {
 /** 起始页：极简时钟 + 搜索 + 快捷访问，低频设置全部收进右侧抽屉。 */
 export function StartPageClean({
   onNavigate,
+  onActivateTab,
   onOpenLibrary,
   onOpenHistory,
   onOpenTasks,
@@ -349,16 +351,20 @@ export function StartPageClean({
   }, [hotOn]);
 
   useEffect(() => {
-    if (!showTabs) return;
-    void window.bsub.listTabs?.().then((items) => setTabs(items.slice(0, 6)));
-  }, [showTabs]);
+    void window.bsub.listTabs?.().then((items) => {
+      setTabs(
+        items
+          .filter((item) => item.url && !/^about:blank(?:[?#]|$)/i.test(item.url))
+          .slice(0, 6)
+      );
+    });
+  }, []);
 
   useEffect(() => {
-    if (!showBookmarks) return;
     void window.bsub.listBookmarks?.().then((response) => {
       if (response.ok) setBookmarks(response.data.slice(0, 6));
     });
-  }, [showBookmarks]);
+  }, []);
 
   useEffect(() => {
     if (!contextMenu) return;
@@ -530,18 +536,22 @@ export function StartPageClean({
 
   const suggestions = useMemo(() => {
     const keyword = query.trim().toLowerCase();
-    const items: Array<{ id: string; kind: 'shortcut' | 'history' | 'search'; label: string; url?: string }> = [];
+    const items: Array<{
+      id: string;
+      kind: 'shortcut' | 'tab' | 'bookmark' | 'history' | 'search';
+      label: string;
+      url?: string;
+      tabId?: string;
+    }> = [];
     if (!keyword) {
       for (const item of history.slice(0, 5)) {
         items.push({ id: `h-${item}`, kind: 'history', label: item });
       }
       return items;
     }
+    const local = (value: string) => value.toLowerCase().includes(keyword);
     for (const item of shortcuts) {
-      if (
-        item.label.toLowerCase().includes(keyword) ||
-        item.url.toLowerCase().includes(keyword)
-      ) {
+      if (local(item.label) || local(item.url)) {
         items.push({
           id: `s-${item.id}`,
           kind: 'shortcut',
@@ -549,10 +559,34 @@ export function StartPageClean({
           url: item.url
         });
       }
-      if (items.length >= 5) break;
+      if (items.length >= 3) break;
+    }
+    for (const item of tabs) {
+      if (items.length >= 6) break;
+      if (local(item.title || '') || local(item.url)) {
+        items.push({
+          id: `t-${item.id}`,
+          kind: 'tab',
+          label: item.title || item.url,
+          url: item.url,
+          tabId: item.id
+        });
+      }
+    }
+    for (const item of bookmarks) {
+      if (items.length >= 6) break;
+      if (local(item.title || '') || local(item.url)) {
+        items.push({
+          id: `b-${item.id}`,
+          kind: 'bookmark',
+          label: item.title || item.url,
+          url: item.url
+        });
+      }
     }
     for (const item of history) {
-      if (item.toLowerCase().includes(keyword) && items.length < 6) {
+      if (items.length >= 6) break;
+      if (local(item)) {
         items.push({ id: `h-${item}`, kind: 'history', label: item });
       }
     }
@@ -562,7 +596,7 @@ export function StartPageClean({
       label: `用 ${searchEngineLabel(engine)} 搜索“${query.trim()}”`
     });
     return items.slice(0, 7);
-  }, [query, shortcuts, history, engine]);
+  }, [query, shortcuts, tabs, bookmarks, history, engine]);
 
   const patchGeneral = async (patch: Partial<General>) => {
     const current = await window.bsub.getSettings();
@@ -606,7 +640,6 @@ export function StartPageClean({
   };
 
   const openShortcut = (item: StartShortcut) => {
-    onClose();
     onNavigate(item.url);
   };
 
@@ -696,14 +729,20 @@ export function StartPageClean({
     } catch {
       // ignore
     }
-    onClose();
     onNavigate(buildSearchUrl(engine, text, general?.searchEngineCustom || ''));
   };
 
-  const pickSuggestion = (item: { kind: string; label: string; url?: string }) => {
-    if (item.kind === 'shortcut' && item.url) {
-      onClose();
+  const pickSuggestion = (item: { kind: string; label: string; url?: string; tabId?: string }) => {
+    if (item.kind === 'tab' && item.tabId) {
+      onActivateTab(item.tabId);
+      return;
+    }
+    if ((item.kind === 'shortcut' || item.kind === 'bookmark') && item.url) {
       onNavigate(item.url);
+      return;
+    }
+    if (item.kind === 'search') {
+      submitSearch();
       return;
     }
     submitSearch(item.label);
@@ -1121,7 +1160,7 @@ export function StartPageClean({
 
   return (
     <div
-      className={`start-page start-clean start-clean-${dark ? 'dark' : 'light'} start-clean-wall-${wallpaper} sc-size-${iconSize}${labels ? '' : ' sc-hide-labels'}`}
+      className={`start-page start-clean start-clean-${dark ? 'dark' : 'light'} start-clean-wall-${wallpaper} sc-size-${iconSize}${labels ? '' : ' sc-hide-labels'}${suggestOpen && suggestions.length > 0 ? ' is-searching' : ''}`}
       style={
         {
           '--sc-dim': dim,
@@ -1298,7 +1337,7 @@ export function StartPageClean({
             bookmarks={bookmarks}
             onHideTabs={() => setFlag(TABS_KEY, setShowTabs, false)}
             onOpenBookmarks={onOpenBookmarks}
-            onClose={onClose}
+            onActivateTab={onActivateTab}
             onNavigate={onNavigate}
           />
           {showNotes && (

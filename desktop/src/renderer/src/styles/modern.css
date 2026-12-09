@@ -1590,3 +1590,29 @@ body {
 .app-shell .address-bar {
   border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
 }
+
+/* 起始页搜索/引擎下拉是文字层：实色底，避免快捷图标透过来 */
+.start-clean .sc-suggest,
+.start-clean .sc-engine-menu {
+  background: var(--surface);
+  backdrop-filter: none;
+  box-shadow: var(--shadow-pop), inset 0 1px 0 var(--glass-highlight);
+}
+
+/* 起始页搜索建议要压过快捷方式网格，避免图标透/压到建议面板 */
+.start-clean .sc-hero {
+  position: relative;
+  z-index: 40;
+}
+
+.start-clean .sc-suggest {
+  z-index: 80;
+}
+
+/* 搜索建议展开时进入聚焦模式：隐藏快捷方式，避免图标穿过建议面板 */
+.start-clean.is-searching .sc-links,
+.start-clean.is-searching .sc-groups {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}

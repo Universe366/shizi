@@ -1292,11 +1292,11 @@
 
 /* 拖拽跟手浮层与让位动画 */
 .sc-link-wrap {
-  will-change: transform;
   user-select: none;
 }
 
 .sc-link-wrap.is-dragging {
+  will-change: transform;
   opacity: 0.22;
 }
 
@@ -1455,4 +1455,88 @@ body.sc-dragging {
   font-size: 9px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 起始页“继续”面板：标签与书签共用一块玻璃，不再并排两张独立小卡 */
+.sc-continue {
+  grid-column: 1 / -1;
+  min-height: 0;
+  gap: 14px;
+}
+
+.sc-browser-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.sc-browser-grid.is-single {
+  grid-template-columns: 1fr;
+}
+
+.sc-browser-col {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sc-browser-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--sc-muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.sc-browser-col-head button {
+  border: 0;
+  background: transparent;
+  color: var(--sc-faint);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.sc-browser-col-head button:hover {
+  color: var(--sc-text);
+}
+
+.sc-recent-list .sc-recent-item {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  height: 44px;
+  gap: 9px;
+  padding: 4px 6px;
+}
+
+.sc-recent-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+  text-align: left;
+}
+
+.start-clean .sc-recent-item .start-tile-icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 7px;
+  font-size: 10px;
+  box-shadow: none;
+}
+
+.start-clean .sc-recent-item .start-tile-icon img {
+  inset: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+@media (max-width: 760px) {
+  .sc-browser-grid {
+    grid-template-columns: 1fr;
+  }
 }

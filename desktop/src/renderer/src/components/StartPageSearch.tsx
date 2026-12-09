@@ -6,6 +6,8 @@ interface Suggestion {
   id: string;
   kind: string;
   label: string;
+  url?: string;
+  tabId?: string;
 }
 
 interface Props {
@@ -117,6 +119,10 @@ export function StartPageSearch({
             >
               {item.kind === 'shortcut' ? (
                 <span className="sc-suggest-kind">站点</span>
+              ) : item.kind === 'tab' ? (
+                <span className="sc-suggest-kind">标签</span>
+              ) : item.kind === 'bookmark' ? (
+                <span className="sc-suggest-kind">书签</span>
               ) : item.kind === 'history' ? (
                 <span className="sc-suggest-kind">历史</span>
               ) : (

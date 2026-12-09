@@ -1,5 +1,6 @@
 import type { Bookmark, TabInfo } from '../../../shared/types';
 import { hostOf } from './start/model';
+import { SiteIcon } from './start/SiteIcon';
 
 interface Props {
   hotOn: boolean;
@@ -10,11 +11,11 @@ interface Props {
   bookmarks: Bookmark[];
   onHideTabs: () => void;
   onOpenBookmarks: () => void;
-  onClose: () => void;
+  onActivateTab: (id: string) => void;
   onNavigate: (url: string) => void;
 }
 
-/** 起始页的浏览器级小组件：打开的标签、书签，以及可选的 B 站热搜。 */
+/** 起始页的浏览器级小组件：一个“继续”面板 + 可选的 B 站热搜。 */
 export function StartPageMainWidgets({
   hotOn,
   hot,
@@ -24,57 +25,77 @@ export function StartPageMainWidgets({
   bookmarks,
   onHideTabs,
   onOpenBookmarks,
-  onClose,
+  onActivateTab,
   onNavigate
 }: Props) {
+  const hasTabs = showTabs && tabs.length > 0;
+  const hasBookmarks = showBookmarks && bookmarks.length > 0;
+
   return (
     <>
-      {showTabs && tabs.length > 0 && (
-        <article className="sc-card">
+      {(hasTabs || hasBookmarks) && (
+        <article className="sc-card sc-continue">
           <header>
-            <span>打开的标签</span>
-            <button type="button" onClick={onHideTabs}>隐藏</button>
+            <span>继续</span>
+            <button type="button" onClick={onOpenBookmarks}>全部书签</button>
           </header>
-          <div className="sc-recent-list">
-            {tabs.slice(0, 5).map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                title={item.title}
-                onClick={() => {
-                  onClose();
-                  onNavigate(item.url);
-                }}
-              >
-                <span className="sc-recent-title">{item.title || item.url}</span>
-                <span className="sc-recent-meta">{hostOf(item.url)}</span>
-              </button>
-            ))}
-          </div>
-        </article>
-      )}
+          <div className={`sc-browser-grid${hasTabs && hasBookmarks ? '' : ' is-single'}`}>
+            {hasTabs && (
+              <section className="sc-browser-col">
+                <div className="sc-browser-col-head">
+                  <span>打开的标签</span>
+                  <button type="button" onClick={onHideTabs}>隐藏</button>
+                </div>
+                <div className="sc-recent-list">
+                  {tabs.slice(0, 5).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="sc-recent-item"
+                      title={item.title}
+                      onClick={() => onActivateTab(item.id)}
+                    >
+                      <SiteIcon
+                        small
+                        item={{ id: item.id, label: item.title || item.url, url: item.url }}
+                      />
+                      <span className="sc-recent-copy">
+                        <span className="sc-recent-title">{item.title || item.url}</span>
+                        <span className="sc-recent-meta">{hostOf(item.url)}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
 
-      {showBookmarks && bookmarks.length > 0 && (
-        <article className="sc-card">
-          <header>
-            <span>书签</span>
-            <button type="button" onClick={onOpenBookmarks}>全部</button>
-          </header>
-          <div className="sc-recent-list">
-            {bookmarks.slice(0, 5).map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                title={item.title || item.url}
-                onClick={() => {
-                  onClose();
-                  onNavigate(item.url);
-                }}
-              >
-                <span className="sc-recent-title">{item.title || item.url}</span>
-                <span className="sc-recent-meta">{hostOf(item.url)}</span>
-              </button>
-            ))}
+            {hasBookmarks && (
+              <section className="sc-browser-col">
+                <div className="sc-browser-col-head">
+                  <span>书签</span>
+                </div>
+                <div className="sc-recent-list">
+                  {bookmarks.slice(0, 5).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="sc-recent-item"
+                      title={item.title || item.url}
+                      onClick={() => onNavigate(item.url)}
+                    >
+                      <SiteIcon
+                        small
+                        item={{ id: String(item.id), label: item.title || item.url, url: item.url }}
+                      />
+                      <span className="sc-recent-copy">
+                        <span className="sc-recent-title">{item.title || item.url}</span>
+                        <span className="sc-recent-meta">{hostOf(item.url)}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         </article>
       )}
@@ -85,10 +106,7 @@ export function StartPageMainWidgets({
             <span>B 站热搜</span>
             <button
               type="button"
-              onClick={() => {
-                onClose();
-                onNavigate('https://www.bilibili.com/v/popular/rank/all');
-              }}
+              onClick={() => onNavigate('https://www.bilibili.com/v/popular/rank/all')}
             >
               榜单
             </button>
@@ -98,12 +116,11 @@ export function StartPageMainWidgets({
               <button
                 key={item}
                 type="button"
-                onClick={() => {
-                  onClose();
+                onClick={() =>
                   onNavigate(
                     `https://search.bilibili.com/all?keyword=${encodeURIComponent(item)}`
-                  );
-                }}
+                  )
+                }
               >
                 <span className={`sc-rank${index < 3 ? ' is-hot' : ''}`}>{index + 1}</span>
                 <span>{item}</span>

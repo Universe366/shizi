@@ -50,6 +50,7 @@ function installBsub(overrides: Record<string, unknown> = {}) {
 const noop = () => undefined;
 const baseProps = {
   onNavigate: vi.fn(),
+  onActivateTab: noop,
   onOpenLibrary: noop,
   onOpenHistory: noop,
   onOpenTasks: noop,
@@ -303,6 +304,42 @@ describe('StartPageClean', () => {
     expect(screen.getByText('React 文档')).toBeTruthy();
     expect(screen.queryByText('B 站热搜')).toBeNull();
     expect(screen.queryByText('最近打开')).toBeNull();
+  });
+
+
+  it('搜索会匹配打开的标签和书签，并走对应动作', async () => {
+    const onActivateTab = vi.fn();
+    const onNavigate = vi.fn();
+    installBsub({
+      listTabs: vi.fn(async () => [
+        { id: 't1', title: 'Vite 文档', url: 'https://vite.dev/', loading: false, active: false, canGoBack: false, canGoForward: false, suspended: false, zoom: 1 }
+      ]),
+      listBookmarks: vi.fn(async () => ({
+        ok: true as const,
+        data: [
+          { id: 1, title: 'MDN 文档', url: 'https://developer.mozilla.org/', favicon: null, folder: '', createdAt: 0 }
+        ]
+      }))
+    });
+    render(<StartPageClean {...baseProps} onActivateTab={onActivateTab} onNavigate={onNavigate} />);
+    const input = screen.getByPlaceholderText('搜索，或输入网址') as HTMLInputElement;
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'vite' } });
+    await waitFor(() => expect(document.querySelector('.sc-suggest')?.textContent).toContain('标签'));
+    const tabSuggestion = [...document.querySelectorAll('.sc-suggest button')].find((el) =>
+      el.textContent?.includes('Vite 文档')
+    ) as HTMLButtonElement;
+    fireEvent.click(tabSuggestion);
+    expect(onActivateTab).toHaveBeenCalledWith('t1');
+
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'MDN' } });
+    await waitFor(() => expect(document.querySelector('.sc-suggest')?.textContent).toContain('书签'));
+    const bookmarkSuggestion = [...document.querySelectorAll('.sc-suggest button')].find((el) =>
+      el.textContent?.includes('MDN 文档')
+    ) as HTMLButtonElement;
+    fireEvent.click(bookmarkSuggestion);
+    expect(onNavigate).toHaveBeenCalledWith('https://developer.mozilla.org/');
   });
 
   it('B 站热搜默认关闭，显式开启后才作为可选小组件出现', async () => {

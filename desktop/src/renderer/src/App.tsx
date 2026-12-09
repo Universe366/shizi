@@ -301,6 +301,64 @@ export default function App() {
   const active = useMemo(() => tabs.find((tab) => tab.active) ?? null, [tabs]);
   const zoom = Number(active?.zoom) || 1;
 
+  const isBlankTab = (tab: TabInfo | null) =>
+    Boolean(tab && (!tab.url || /^about:blank(?:[?#]|$)/i.test(tab.url)));
+
+  /** 起始页里的普通跳转：复用当前空白标签，不要额外留一个空标签。 */
+  const navigateFromStart = (input: string) => {
+    const text = String(input || '').trim();
+    if (!text) return;
+    setStartOpen(false);
+    setSettingsOpen(false);
+    setLibraryOpen(false);
+    if (active && !active.pinned && isBlankTab(active)) {
+      void window.bsub.navigate(text);
+    } else {
+      void window.bsub.newTab(text);
+    }
+  };
+
+  /** 从起始页切到已打开标签：关闭临时空白标签，再激活目标标签。 */
+  const activateFromStart = (id: string) => {
+    setStartOpen(false);
+    setSettingsOpen(false);
+    setLibraryOpen(false);
+    if (
+      active &&
+      active.id !== id &&
+      !active.pinned &&
+      isBlankTab(active) &&
+      tabs.length > 1
+    ) {
+      void window.bsub.closeTab(active.id, id);
+    }
+    void window.bsub.activateTab(id);
+  };
+
+  /** 关闭起始页：如果它占着一个空白标签，就把这个标签一起关掉。 */
+  const closeStartPage = () => {
+    setStartOpen(false);
+    if (
+      !active ||
+      active.pinned ||
+      !isBlankTab(active) ||
+      tabs.length <= 1
+    ) {
+      return;
+    }
+    const next = nextTabId(tabs, active.id, -1) ?? nextTabId(tabs, active.id, 1) ?? undefined;
+    if (next) void window.bsub.closeTab(active.id, next);
+    else void window.bsub.closeTab(active.id);
+  };
+
+  /** 新标签页：先建空白标签，再显示起始页；不要只在当前页上盖一层。 */
+  const openNewStartTab = () => {
+    setSettingsOpen(false);
+    setLibraryOpen(false);
+    setStartOpen(true);
+    void window.bsub.newTab('about:blank');
+  };
+
   useEffect(() => {
     setZoomValue(zoom);
   }, [zoom]);
@@ -454,7 +512,18 @@ export default function App() {
     (input: string) => {
       const text = String(input || '').trim();
       if (!text) return;
-      if (startOpen || !active) {
+      if (startOpen) {
+        setStartOpen(false);
+        setSettingsOpen(false);
+        setLibraryOpen(false);
+        if (active && !active.pinned && isBlankTab(active)) {
+          void window.bsub.navigate(text);
+        } else {
+          void window.bsub.newTab(text);
+        }
+        return;
+      }
+      if (!active) {
         setStartOpen(false);
         setSettingsOpen(false);
         setLibraryOpen(false);
@@ -629,9 +698,7 @@ export default function App() {
   };
 
   const openStartPage = () => {
-    setSettingsOpen(false);
-    setLibraryOpen(false);
-    setStartOpen(true);
+    openNewStartTab();
   };
 
   /** 统一的 AI 入口：切到对话、带上当前页面，把问题发过去。 */
@@ -939,7 +1006,7 @@ export default function App() {
           tabs={tabs}
           vertical={verticalTabs}
           onSearch={() => setSearchOpen(true)}
-          onNewTab={() => setStartOpen(true)}
+          onNewTab={openNewStartTab}
           onPeekChange={handlePeekChange}
           onActivate={() => {
             setStartOpen(false);
@@ -1052,10 +1119,8 @@ export default function App() {
             </Suspense>
           ) : (
             <StartPageClean
-              onNavigate={(input) => {
-                setStartOpen(false);
-                void window.bsub.newTab(input);
-              }}
+              onNavigate={navigateFromStart}
+              onActivateTab={activateFromStart}
               onOpenLibrary={() => {
                 setStartOpen(false);
                 handleSectionSelect('library');
@@ -1087,7 +1152,7 @@ export default function App() {
                 setSearchOpen(true);
               }}
               onOpenCommandPalette={() => setPaletteOpen(true)}
-              onClose={() => setStartOpen(false)}
+              onClose={closeStartPage}
             />
           )}
         </div>
