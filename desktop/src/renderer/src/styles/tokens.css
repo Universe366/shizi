@@ -1,46 +1,61 @@
 /* ---------- 设计变量 ----------
    全站唯一的颜色 / 字号 / 间距 / 圆角 / 阴影 / 层级来源。
+   2026-12：暖中性色 + 海盐青强调色 + 12/13/14 字号刻度。
    约定：组件里不要再写十六进制色值，颜色一律引用这里的语义变量。 */
 
 :root {
   color-scheme: light dark;
 
-  /* 中性色：中性灰白，避免旧版的暖米色偏黄 */
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --surface-2: #f1f3f5;
-  --surface-3: #e8ebef;
-  --border: #e4e7ec;
-  --border-strong: #d5dae2;
-  --text: #16181c;
-  --muted: #5b6270;
-  --faint: #6b7280;
+  /* 字体：优先 Segoe Variable，中文回落到系统黑体 */
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei",
+    "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI",
+    "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif;
 
-  /* 品牌色（默认海盐蓝；具体配色由 colorSchemes 覆写 --accent / --accent-soft） */
-  --accent: #4f6f8f;
-  --accent-soft: #e9eff5;
+  /* 中性色：偏暖的纸白，避免冷灰的“后台系统”感 */
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --surface-2: #f1efe9;
+  --surface-3: #e7e4dc;
+  --surface-soft: var(--surface-2);
+  --border: #e7e4dc;
+  --border-strong: #d4d0c5;
+  --text: #1b1c19;
+  --muted: #5b5f59;
+  --faint: #73776f;
+
+  /* 品牌色：只用在图标 / 品牌标 / 极少量记忆点 */
+  --brand: #d94f7d;
+  --brand-soft: #fbe8ef;
+  --brand-ink: #ffffff;
+
+  /* 强调色：海盐青（默认 custom；配色预设会覆写） */
+  --accent: #22637a;
+  --accent-soft: #e6f1f4;
   --accent-ink: #ffffff;
+  --on-accent: var(--accent-ink);
 
   /* 语义色：成功 / 警告 / 危险，各一套实色 + 浅底 */
-  --ok: #2f855a;
-  --ok-soft: #e9f6ef;
-  --warn: #b7791f;
-  --warn-soft: #fdf3e2;
-  --warn-border: #ecd9b4;
-  --danger: #d64545;
-  --danger-soft: #fdecec;
-  --danger-border: #f3c9c9;
+  --ok: #2f7d5a;
+  --ok-soft: #e8f4ed;
+  --success: var(--ok);
+  --warn: #a66a17;
+  --warn-soft: #fbf0df;
+  --warn-border: #ecd4ae;
+  --danger: #c34a4a;
+  --danger-soft: #fae9e9;
+  --danger-border: #efc5c5;
 
-  /* 字号刻度：11 / 12 / 13 / 14 / 16 / 20 */
+  /* 字号刻度：12 / 13 / 14 / 15 / 18 / 24 */
   /* 界面字号：统一乘一个比例，设置里的滑杆才能真正影响全局 */
   --fs-scale: 1;
 
-  --fs-xs: calc(11px * var(--fs-scale));
-  --fs-sm: calc(12px * var(--fs-scale));
-  --fs-base: calc(13px * var(--fs-scale));
-  --fs-md: calc(14px * var(--fs-scale));
-  --fs-lg: calc(16px * var(--fs-scale));
-  --fs-xl: calc(20px * var(--fs-scale));
+  --fs-xs: calc(12px * var(--fs-scale));
+  --fs-sm: calc(13px * var(--fs-scale));
+  --fs-base: calc(14px * var(--fs-scale));
+  --fs-md: calc(15px * var(--fs-scale));
+  --fs-lg: calc(18px * var(--fs-scale));
+  --fs-xl: calc(24px * var(--fs-scale));
 
   /* 间距刻度：4 的倍数 */
   --sp-1: 4px;
@@ -62,16 +77,29 @@
   --radius-overlay: var(--radius-xl);
   --radius-pill: 999px;
 
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
-  --shadow-md: 0 8px 24px rgba(16, 24, 40, 0.08);
-  --shadow-lg: 0 20px 48px rgba(16, 24, 40, 0.16);
+  --shadow-sm: 0 1px 2px rgba(28, 25, 20, 0.05);
+  --shadow-md: 0 10px 28px rgba(28, 25, 20, 0.09);
+  --shadow-lg: 0 28px 64px rgba(28, 25, 20, 0.18);
   /* 弹层/下拉统一用这一档 */
-  --shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.14);
+  --shadow-pop: 0 16px 40px rgba(28, 25, 20, 0.14);
 
   /* 遮罩：所有 backdrop 共用一套 */
-  --overlay: rgba(10, 12, 16, 0.36);
-  --overlay-blur: blur(4px);
+  --overlay: rgba(24, 22, 18, 0.34);
+  --overlay-blur: blur(6px);
   --surface-hover: var(--surface-2);
+
+  /* 玻璃材质：外壳/浮层用透明，内容卡片用高不透明度保证可读性 */
+  --glass-bg: color-mix(in srgb, var(--surface) 42%, transparent);
+  --glass-bg-strong: color-mix(in srgb, var(--surface) 58%, transparent);
+  --glass-bg-soft: color-mix(in srgb, var(--surface) 24%, transparent);
+  --glass-card: color-mix(in srgb, var(--surface) 66%, transparent);
+  --glass-overlay: color-mix(in srgb, var(--surface) 94%, transparent);
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --glass-highlight: rgba(255, 255, 255, 0.85);
+  --glass-sheen: rgba(255, 255, 255, 0.32);
+  --glass-shadow: 0 24px 60px rgba(28, 25, 20, 0.12);
+  --glass-blur: 26px;
+  --glass-saturate: 1.65;
 
   /* 标签组配色：只用语义名，深浅色共用 */
   --group-blue: #4c8dff;
@@ -81,9 +109,9 @@
   --group-purple: #9a6bff;
   --group-gray: #8b93a1;
 
-  --dur-fast: 120ms;
-  --dur-base: 160ms;
-  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 140ms;
+  --dur-base: 180ms;
+  --ease-out: cubic-bezier(0.22, 0.8, 0.28, 1);
   --z-dropdown: 30;
   --z-sticky: 40;
   --z-overlay: 60;
@@ -93,22 +121,27 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #111214;
-    --surface: #17181b;
-    --surface-2: #1d1f23;
-    --surface-3: #262930;
-    --border: #2a2c31;
-    --border-strong: #3a3d45;
-    --text: #eceef1;
-    --muted: #a3a9b4;
-    --faint: #8b93a1;
+    --bg: #0e1012;
+    --surface: #16191c;
+    --surface-2: #1d2124;
+    --surface-3: #262b2f;
+    --border: #272c30;
+    --border-strong: #363c42;
+    --text: #edeff0;
+    --muted: #a4acb1;
+    --faint: #7b848a;
 
-    --accent: #8fb0cc;
-    --accent-soft: #223039;
-    --accent-ink: #0b0f15;
+    --brand: #f07ea5;
+    --brand-soft: #351b26;
+    --brand-ink: #2a0d16;
 
-    --ok: #7fbf9f;
-    --ok-soft: #16281f;
+    --accent: #8ac6da;
+    --accent-soft: #12313a;
+    --accent-ink: #061114;
+    --on-accent: var(--accent-ink);
+
+    --ok: #7ec8a3;
+    --ok-soft: #14271e;
     --warn: #d8b46a;
     --warn-soft: #2a2418;
     --warn-border: #3b3322;
@@ -117,11 +150,21 @@
     --danger-border: #442424;
 
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
-    --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.55);
-    --shadow-pop: 0 14px 36px rgba(0, 0, 0, 0.55);
+    --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.46);
+    --shadow-lg: 0 32px 72px rgba(0, 0, 0, 0.58);
+    --shadow-pop: 0 18px 44px rgba(0, 0, 0, 0.55);
     --overlay: rgba(0, 0, 0, 0.56);
     --surface-hover: var(--surface-3);
+
+    --glass-bg: color-mix(in srgb, var(--surface) 40%, transparent);
+    --glass-bg-strong: color-mix(in srgb, var(--surface) 56%, transparent);
+    --glass-bg-soft: color-mix(in srgb, var(--surface) 22%, transparent);
+    --glass-card: color-mix(in srgb, var(--surface) 64%, transparent);
+    --glass-overlay: color-mix(in srgb, var(--surface) 94%, transparent);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --glass-highlight: rgba(255, 255, 255, 0.2);
+    --glass-sheen: rgba(255, 255, 255, 0.08);
+    --glass-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
     --group-blue: #6ea4ff;
     --group-green: #4fc48f;
     --group-red: #f06a61;
@@ -129,4 +172,19 @@
     --group-purple: #b18cff;
     --group-gray: #a0a8b6;
   }
+}
+
+/* 关闭毛玻璃：所有玻璃材质退回实色，避免 0px blur 仍创建合成层 */
+:root[data-ui-glass='off'] {
+  --glass-bg: var(--surface);
+  --glass-bg-strong: var(--surface);
+  --glass-bg-soft: var(--surface);
+  --glass-card: var(--surface);
+  --glass-overlay: var(--surface);
+  --glass-border: var(--border);
+  --glass-highlight: transparent;
+  --glass-sheen: transparent;
+  --glass-shadow: var(--shadow-sm);
+  --glass-blur: 0px;
+  --overlay-blur: none;
 }

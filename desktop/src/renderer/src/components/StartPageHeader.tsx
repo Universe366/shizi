@@ -19,7 +19,7 @@ export function StartPageTopbar({
 }: TopbarProps) {
   return (
     <header className="sc-topbar">
-      <div className="sc-weather">
+      <div className={`sc-weather${weatherOn && weather ? '' : ' is-empty'}`}>
         {weatherOn && weather && (
           <>
             <CloudSun size={16} />

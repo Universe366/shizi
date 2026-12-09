@@ -1271,11 +1271,37 @@ export function SettingsPanel({
   return (
     <div className="panel settings-panel">
       <div className="settings-sticky">
-        <div className="panel-toolbar">
-          <span className={`settings-toolbar-hint${dirty ? ' is-dirty' : ''}`}>
-            {dirty ? '有未保存的修改' : '所有修改已保存'}
-          </span>
-          <div className="toolbar-actions">
+        <div className="settings-toolbar">
+          <div className="settings-search-row">
+            <Search size={15} />
+            <input
+              ref={searchRef}
+              className="settings-search-input"
+              placeholder="搜索设置（Ctrl+F）"
+              value={settingsQuery}
+              spellCheck={false}
+              onChange={(event) => setSettingsQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') setSettingsQuery('');
+                if (event.key === 'Enter') {
+                  const first = Array.from(
+                    document.querySelectorAll<HTMLElement>('.settings-section')
+                  ).find((section) => section.style.display !== 'none');
+                  first?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+              }}
+            />
+            {settingsQuery && (
+              <button className="mini-btn" onClick={() => setSettingsQuery('')}>
+                清除
+              </button>
+            )}
+          </div>
+
+          <div className="settings-toolbar-end">
+            <span className={`settings-toolbar-hint${dirty ? ' is-dirty' : ''}`}>
+              {dirty ? '有未保存的修改' : '所有修改已保存'}
+            </span>
             <button
               className="mini-btn primary"
               disabled={saving || !dirty}
@@ -1285,32 +1311,6 @@ export function SettingsPanel({
               {saving ? <Loader2 size={12} className="spin" /> : <Save size={12} />} 保存
             </button>
           </div>
-        </div>
-
-        <div className="settings-search-row">
-          <Search size={14} />
-          <input
-            ref={searchRef}
-            className="settings-search-input"
-            placeholder="搜索设置（Ctrl+F）"
-            value={settingsQuery}
-            spellCheck={false}
-            onChange={(event) => setSettingsQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') setSettingsQuery('');
-              if (event.key === 'Enter') {
-                const first = Array.from(
-                  document.querySelectorAll<HTMLElement>('.settings-section')
-                ).find((section) => section.style.display !== 'none');
-                first?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }
-            }}
-          />
-          {settingsQuery && (
-            <button className="mini-btn" onClick={() => setSettingsQuery('')}>
-              清除
-            </button>
-          )}
         </div>
 
         {settingsQuery && (

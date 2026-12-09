@@ -81,10 +81,18 @@ describe('GeneralSection', () => {
     expect(screen.queryByText(/字幕缓存天数/)).toBeNull();
   });
 
-  it('外观只保留主题/配色/密度，不再暴露圆角与字号', () => {
+  it('外观只保留主题/配色/密度/材质，不再暴露圆角与字号', () => {
     render(<Groups {...props()} />);
     expect(screen.queryByLabelText('界面圆角')).toBeNull();
     expect(screen.queryByLabelText('界面字号')).toBeNull();
     expect(screen.queryByLabelText('侧栏宽度')).toBeNull();
+    expect(screen.getByLabelText(/毛玻璃/)).toBeTruthy();
+  });
+
+  it('毛玻璃开关回传补丁', () => {
+    const p = props();
+    render(<Groups {...p} />);
+    fireEvent.click(screen.getByLabelText(/毛玻璃/));
+    expect(p.onChange).toHaveBeenCalledWith({ uiGlass: false });
   });
 });

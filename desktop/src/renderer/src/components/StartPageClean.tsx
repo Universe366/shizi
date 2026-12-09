@@ -8,7 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent
 } from 'react';
 
-import type { AppSettings, LibraryVideo, StartShortcut, TabInfo } from '../../../shared/types';
+import type { AppSettings, Bookmark, StartShortcut, TabInfo } from '../../../shared/types';
 import {
   buildSearchUrl,
   isSearchEngineId,
@@ -38,7 +38,7 @@ import {
 import { StartPageClock, StartPageTopbar } from './StartPageHeader';
 import { StartPageSearch } from './StartPageSearch';
 import { StartPageMainWidgets } from './StartPageMainWidgets';
-import { StartPageTabQuoteWidgets } from './StartPageTabQuoteWidgets';
+import { StartPageQuoteWidget } from './StartPageQuoteWidget';
 import { StartPageContextMenu } from './StartPageContextMenu';
 import { StartPageSettingsShell } from './StartPageSettingsShell';
 import {
@@ -81,8 +81,8 @@ const WALLPAPERS: Array<{ id: NonNullable<General['startWallpaper']>; label: str
 
 const NOTES_KEY = 'start-clean-notes';
 const SHOW_NOTES_KEY = 'start-clean-show-notes';
-const RECENT_KEY = 'start-clean-recent';
 const TABS_KEY = 'start-clean-tabs';
+const BOOKMARKS_KEY = 'start-clean-bookmarks';
 const TODO_KEY = 'start-clean-todo';
 const POMODORO_KEY = 'start-clean-pomodoro-widget';
 const QUOTE_KEY = 'start-clean-quote';
@@ -239,11 +239,11 @@ export function StartPageClean({
   );
   const [weather, setWeather] = useState<Weather | null>(null);
   const [hot, setHot] = useState<string[]>([]);
-  const [recent, setRecent] = useState<LibraryVideo[]>([]);
+  const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [notes, setNotes] = useState(readNotes);
-  const [showRecent, setShowRecent] = useState(() => readBool(RECENT_KEY, true));
   const [showNotes, setShowNotes] = useState(() => readBool(SHOW_NOTES_KEY, false));
-  const [showTabs, setShowTabs] = useState(() => readBool(TABS_KEY, false));
+  const [showTabs, setShowTabs] = useState(() => readBool(TABS_KEY, true));
+  const [showBookmarks, setShowBookmarks] = useState(() => readBool(BOOKMARKS_KEY, true));
   const [showTodo, setShowTodo] = useState(() => readBool(TODO_KEY, false));
   const [showPomodoro, setShowPomodoro] = useState(() => readBool(POMODORO_KEY, false));
   const [showQuote, setShowQuote] = useState(() => readBool(QUOTE_KEY, false));
@@ -320,14 +320,11 @@ export function StartPageClean({
       setEngine(isSearchEngineId(next.searchEngine) ? next.searchEngine : 'bing');
       setCityDraft(String(next.startCity || '上海'));
     });
-    void window.bsub.listLibrary().then((response) => {
-      if (response.ok) setRecent(response.data.videos.slice(0, 5));
-    });
   }, []);
 
   const city = String(general?.startCity || '上海');
   const weatherOn = general?.startWeather !== false;
-  const hotOn = general?.startHotSearch !== false;
+  const hotOn = general?.startHotSearch === true;
 
   useEffect(() => {
     if (!weatherOn) return;
@@ -353,8 +350,15 @@ export function StartPageClean({
 
   useEffect(() => {
     if (!showTabs) return;
-    void window.bsub.listTabs().then((items) => setTabs(items.slice(0, 6)));
+    void window.bsub.listTabs?.().then((items) => setTabs(items.slice(0, 6)));
   }, [showTabs]);
+
+  useEffect(() => {
+    if (!showBookmarks) return;
+    void window.bsub.listBookmarks?.().then((response) => {
+      if (response.ok) setBookmarks(response.data.slice(0, 6));
+    });
+  }, [showBookmarks]);
 
   useEffect(() => {
     if (!contextMenu) return;
@@ -385,12 +389,20 @@ export function StartPageClean({
           target.isContentEditable);
 
       if (event.key === 'Escape') {
+        if (contextMenu) {
+          setContextMenu(null);
+          return;
+        }
         if (sheetOpen) {
           setSheetOpen(false);
           return;
         }
         if (draft) {
           setDraft(null);
+          return;
+        }
+        if (engineOpen) {
+          setEngineOpen(false);
           return;
         }
         if (suggestOpen) {
@@ -417,7 +429,7 @@ export function StartPageClean({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [sheetOpen, draft, suggestOpen, onClose]);
+  }, [contextMenu, sheetOpen, draft, engineOpen, suggestOpen, onClose]);
 
   useEffect(() => {
     if (!suggestOpen) return;
@@ -1280,10 +1292,12 @@ export function StartPageClean({
           <StartPageMainWidgets
             hotOn={hotOn}
             hot={hot}
-            showRecent={showRecent}
-            recent={recent}
-            onGlobalSearch={onOpenGlobalSearch}
-            onLibrary={onOpenLibrary}
+            showTabs={showTabs}
+            tabs={tabs}
+            showBookmarks={showBookmarks}
+            bookmarks={bookmarks}
+            onHideTabs={() => setFlag(TABS_KEY, setShowTabs, false)}
+            onOpenBookmarks={onOpenBookmarks}
             onClose={onClose}
             onNavigate={onNavigate}
           />
@@ -1329,9 +1343,7 @@ export function StartPageClean({
             />
           )}
 
-          <StartPageTabQuoteWidgets
-            showTabs={showTabs}
-            tabs={tabs}
+          <StartPageQuoteWidget
             showQuote={showQuote}
             quote={
               QUOTES[
@@ -1340,9 +1352,6 @@ export function StartPageClean({
                 ) % QUOTES.length
               ]
             }
-            onHideTabs={() => setShowTabs(false)}
-            onClose={onClose}
-            onNavigate={onNavigate}
           />
         </section>
       </main>
@@ -1515,8 +1524,8 @@ export function StartPageClean({
                 weatherOn={weatherOn}
                 city={cityDraft}
                 hotOn={hotOn}
-                showRecent={showRecent}
                 showTabs={showTabs}
+                showBookmarks={showBookmarks}
                 showNotes={showNotes}
                 showTodo={showTodo}
                 showPomodoro={showPomodoro}
@@ -1529,8 +1538,8 @@ export function StartPageClean({
                   void patchGeneral({ startCity: value });
                 }}
                 onHot={(value) => void patchGeneral({ startHotSearch: value })}
-                onRecent={(value) => setFlag(RECENT_KEY, setShowRecent, value)}
                 onTabs={(value) => setFlag(TABS_KEY, setShowTabs, value)}
+                onBookmarks={(value) => setFlag(BOOKMARKS_KEY, setShowBookmarks, value)}
                 onNotes={(value) => setFlag(SHOW_NOTES_KEY, setShowNotes, value)}
                 onTodo={(value) => setFlag(TODO_KEY, setShowTodo, value)}
                 onPomodoro={(value) => setFlag(POMODORO_KEY, setShowPomodoro, value)}

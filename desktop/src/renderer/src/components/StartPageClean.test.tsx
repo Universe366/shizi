@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { StartPageClean } from './StartPageClean';
 
@@ -37,6 +37,8 @@ function installBsub(overrides: Record<string, unknown> = {}) {
       })),
       saveSettings,
       listLibrary: vi.fn(async () => ({ ok: true as const, data: { videos: [] } })),
+      listTabs: vi.fn(async () => []),
+      listBookmarks: vi.fn(async () => ({ ok: true as const, data: [] })),
       startWeather: vi.fn(async () => ({ ok: false as const, error: 'off' })),
       startHotSearch: vi.fn(async () => ({ ok: true as const, data: [] })),
       ...overrides
@@ -60,6 +62,10 @@ const baseProps = {
 };
 
 describe('StartPageClean', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
@@ -276,5 +282,42 @@ describe('StartPageClean', () => {
     await waitFor(() => expect(saveSettings).toHaveBeenCalled());
     const next = saveSettings.mock.calls.at(-1)?.[0] as { general: { startShortcuts: unknown[] } };
     expect(next.general.startShortcuts).toHaveLength(3);
+  });
+
+  it('默认展示浏览器级的打开标签与书签，不展示 B 站热搜和最近打开', async () => {
+    installBsub({
+      listTabs: vi.fn(async () => [
+        { id: 't1', title: 'MDN 文档', url: 'https://developer.mozilla.org/', loading: false, active: false, canGoBack: false, canGoForward: false, suspended: false, zoom: 1 }
+      ]),
+      listBookmarks: vi.fn(async () => ({
+        ok: true as const,
+        data: [
+          { id: 1, title: 'React 文档', url: 'https://react.dev/', favicon: null, folder: '', createdAt: 0 }
+        ]
+      }))
+    });
+    render(<StartPageClean {...baseProps} />);
+    await screen.findByText('打开的标签');
+    await screen.findByText('书签');
+    expect(screen.getByText('MDN 文档')).toBeTruthy();
+    expect(screen.getByText('React 文档')).toBeTruthy();
+    expect(screen.queryByText('B 站热搜')).toBeNull();
+    expect(screen.queryByText('最近打开')).toBeNull();
+  });
+
+  it('B 站热搜默认关闭，显式开启后才作为可选小组件出现', async () => {
+    const original = (settings.general as { startHotSearch?: boolean }).startHotSearch;
+    (settings.general as { startHotSearch?: boolean }).startHotSearch = true;
+    try {
+      installBsub({
+        startHotSearch: vi.fn(async () => ({ ok: true as const, data: ['热搜一', '热搜二'] }))
+      });
+      render(<StartPageClean {...baseProps} />);
+      await screen.findByText('B 站热搜');
+      expect(screen.getByText('榜单')).toBeTruthy();
+      expect(screen.queryByText('热搜一')).toBeTruthy();
+    } finally {
+      (settings.general as { startHotSearch?: boolean }).startHotSearch = original;
+    }
   });
 });

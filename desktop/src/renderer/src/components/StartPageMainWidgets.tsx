@@ -1,38 +1,100 @@
-import type { LibraryVideo } from '../../../shared/types';
+import type { Bookmark, TabInfo } from '../../../shared/types';
 import { hostOf } from './start/model';
 
 interface Props {
   hotOn: boolean;
   hot: string[];
-  showRecent: boolean;
-  recent: LibraryVideo[];
-  onGlobalSearch: () => void;
-  onLibrary: () => void;
+  showTabs: boolean;
+  tabs: TabInfo[];
+  showBookmarks: boolean;
+  bookmarks: Bookmark[];
+  onHideTabs: () => void;
+  onOpenBookmarks: () => void;
   onClose: () => void;
   onNavigate: (url: string) => void;
 }
 
-/** 起始页热搜 / 最近打开 / 打开的标签 / 每日一句。 */
+/** 起始页的浏览器级小组件：打开的标签、书签，以及可选的 B 站热搜。 */
 export function StartPageMainWidgets({
   hotOn,
   hot,
-  showRecent,
-  recent,
-  onGlobalSearch,
-  onLibrary,
+  showTabs,
+  tabs,
+  showBookmarks,
+  bookmarks,
+  onHideTabs,
+  onOpenBookmarks,
   onClose,
   onNavigate
 }: Props) {
   return (
     <>
-      {hotOn && hot.length > 0 && (
+      {showTabs && tabs.length > 0 && (
         <article className="sc-card">
           <header>
+            <span>打开的标签</span>
+            <button type="button" onClick={onHideTabs}>隐藏</button>
+          </header>
+          <div className="sc-recent-list">
+            {tabs.slice(0, 5).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                title={item.title}
+                onClick={() => {
+                  onClose();
+                  onNavigate(item.url);
+                }}
+              >
+                <span className="sc-recent-title">{item.title || item.url}</span>
+                <span className="sc-recent-meta">{hostOf(item.url)}</span>
+              </button>
+            ))}
+          </div>
+        </article>
+      )}
+
+      {showBookmarks && bookmarks.length > 0 && (
+        <article className="sc-card">
+          <header>
+            <span>书签</span>
+            <button type="button" onClick={onOpenBookmarks}>全部</button>
+          </header>
+          <div className="sc-recent-list">
+            {bookmarks.slice(0, 5).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                title={item.title || item.url}
+                onClick={() => {
+                  onClose();
+                  onNavigate(item.url);
+                }}
+              >
+                <span className="sc-recent-title">{item.title || item.url}</span>
+                <span className="sc-recent-meta">{hostOf(item.url)}</span>
+              </button>
+            ))}
+          </div>
+        </article>
+      )}
+
+      {hotOn && hot.length > 0 && (
+        <article className="sc-card sc-card-hot">
+          <header>
             <span>B 站热搜</span>
-            <button type="button" onClick={onGlobalSearch}>更多</button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onNavigate('https://www.bilibili.com/v/popular/rank/all');
+              }}
+            >
+              榜单
+            </button>
           </header>
           <div className="sc-rank-list">
-            {hot.map((item, index) => (
+            {hot.slice(0, 4).map((item, index) => (
               <button
                 key={item}
                 type="button"
@@ -50,32 +112,6 @@ export function StartPageMainWidgets({
           </div>
         </article>
       )}
-
-      {showRecent && recent.length > 0 && (
-        <article className="sc-card">
-          <header>
-            <span>最近打开</span>
-            <button type="button" onClick={onLibrary}>工作台</button>
-          </header>
-          <div className="sc-recent-list">
-            {recent.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                title={item.title}
-                onClick={() => {
-                  onClose();
-                  onNavigate(item.url);
-                }}
-              >
-                <span className="sc-recent-title">{item.title}</span>
-                <span className="sc-recent-meta">{item.owner || hostOf(item.url)}</span>
-              </button>
-            ))}
-          </div>
-        </article>
-      )}
-
     </>
   );
 }

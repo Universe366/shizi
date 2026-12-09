@@ -312,6 +312,14 @@ export function Sidebar({
     .map((id) => navEntries.find((entry) => entry.id === id))
     .filter((entry): entry is (typeof navEntries)[number] => Boolean(entry));
 
+  const pageTitle = activeTab?.title?.trim() || '拾字';
+  let pageHost = '';
+  try {
+    pageHost = activeTab?.url ? new URL(activeTab.url).hostname.replace(/^www\./, '') : '';
+  } catch {
+    pageHost = '';
+  }
+
   return (
     <aside
       className={`sidebar${collapsed ? ' is-collapsed' : ''}`}
@@ -320,11 +328,14 @@ export function Sidebar({
       <div
         className="brand"
         onMouseDown={startDockDrag}
-        title="按住标题栏拖动到另一侧"
+        title={`${pageTitle}（按住标题栏拖动到另一侧）`}
       >
         <div className="brand-mark">字</div>
         <div className="brand-text">
-          <div className="brand-name">拾字</div>
+          <div className="brand-name" title={pageTitle}>
+            {pageTitle}
+          </div>
+          {pageHost && <div className="brand-context">{pageHost}</div>}
         </div>
         <button
           className="sidebar-collapse"

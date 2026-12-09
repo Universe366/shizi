@@ -11,6 +11,10 @@ describe('normalizeUrl', () => {
     expect(normalizeUrl('https://example.com/a?b=1')).toBe('https://example.com/a?b=1');
   });
 
+  it('about:blank 保持空白页，不搜索', () => {
+    expect(normalizeUrl('about:blank')).toBe('about:blank');
+  });
+
   it('裸 BV 号转成视频地址', () => {
     expect(normalizeUrl('BV1xx411c7mD')).toBe('https://www.bilibili.com/video/BV1xx411c7mD');
   });

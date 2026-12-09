@@ -61,6 +61,16 @@ describe('设置的持久化字段', () => {
     expect(reloaded.general.searchEngineCustom).toBe('https://s.example/?q={q}');
   });
 
+  it('起始页默认不把 B 站热搜作为主内容，显式开启才保留', () => {
+    const settings = loadSettings();
+    expect(settings.general.startHotSearch).toBe(false);
+    settings.general.startHotSearch = true;
+    saveSettings(settings);
+    expect(loadSettings().general.startHotSearch).toBe(true);
+    settings.general.startHotSearch = false;
+    saveSettings(settings);
+  });
+
   it('对话联网读取篇数可配置', () => {
     const settings = loadSettings();
     expect(settings.search.chatReadPages).toBe(3);

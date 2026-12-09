@@ -1,0 +1,1562 @@
+
+/* ============================================================
+   2026-12 视觉刷新：暖纸白 + 海盐青 + 更松的字号与层级
+   目标：从“企业设置页”走向“当代桌面工作台”。
+   只改观感与排版，不改变交互逻辑。
+   ============================================================ */
+
+/* ---------- 外壳：轻顶栏 / 浮动地址栏 / 卡片化侧栏 ---------- */
+.app-shell {
+  background:
+    radial-gradient(1200px 600px at 2% -12%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 62%),
+    radial-gradient(900px 520px at 100% 0%, color-mix(in srgb, var(--brand) 4%, transparent), transparent 55%),
+    var(--bg);
+}
+
+.app-titlebar {
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  border-bottom: 0;
+  backdrop-filter: blur(20px) saturate(1.3);
+}
+
+.app-titlebar-logo {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+}
+
+.app-titlebar-name {
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  letter-spacing: 0.005em;
+}
+
+.app-titlebar-btn {
+  width: 44px;
+  color: var(--muted);
+}
+
+.app-titlebar-btn:hover {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.address-bar {
+  border: 0;
+  border-radius: calc(var(--radius-control) + 8px);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(20px) saturate(1.4);
+}
+
+.address-field {
+  border: 0;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.address-field:focus-within {
+  background: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.address-bar .nav-btn:hover {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+/* 垂直标签：把“浏览器标签条”压成一条安静的 rail */
+.app-shell.vertical-tabs .tab-strip {
+  background: transparent;
+  border-right: 0;
+  padding: 8px;
+  gap: 5px;
+}
+
+.tab {
+  border-radius: calc(var(--radius-control) + 2px);
+  padding: 6px 10px;
+}
+
+.tab.is-active {
+  border-color: transparent;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.tab-title {
+  font-size: var(--fs-sm);
+}
+
+.tab-head-actions .tab-head-new,
+.tab-head-actions .icon-btn {
+  border-radius: 9px;
+}
+
+/* 侧栏：浮起来的卡片，而不是贴着窗口的灰条 */
+.sidebar {
+  border: 0;
+  border-radius: calc(var(--radius-card) + 4px);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  margin: 8px 0 8px 8px;
+}
+
+.app-body.sidebar-right .sidebar {
+  border: 0;
+  margin: 8px 8px 8px 0;
+}
+
+.brand {
+  gap: 10px;
+  padding: 12px 10px 8px 12px;
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: linear-gradient(145deg, var(--brand), color-mix(in srgb, var(--brand) 68%, var(--surface)));
+  color: var(--brand-ink);
+  font-size: var(--fs-sm);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--brand) 24%, transparent);
+}
+
+.brand-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.brand-name {
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brand-context {
+  overflow: hidden;
+  margin-top: 1px;
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-nav {
+  gap: 4px;
+  padding: 6px 10px 4px;
+}
+
+.side-nav-item {
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 10px;
+  font-size: var(--fs-xs);
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.side-nav-item:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.side-nav-item.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.side-content {
+  padding: 10px 16px 16px;
+}
+
+/* ---------- 面板与工具栏 ---------- */
+.panel-title {
+  font-size: var(--fs-md);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.panel-toolbar {
+  gap: 8px 10px;
+}
+
+.toolbar-actions {
+  gap: 6px;
+}
+
+.panel-empty,
+.empty-state {
+  border: 0;
+  border-radius: calc(var(--radius-card) + 2px);
+  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+  padding: 24px 18px;
+}
+
+.panel-empty-actions .primary-btn {
+  height: 32px;
+}
+
+/* ---------- 按钮：从“描边按钮”改为“软底按钮” ---------- */
+.mini-btn:not(.primary):not(.danger):not(.is-danger) {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: color-mix(in srgb, var(--text) 72%, transparent);
+  font-size: var(--fs-xs);
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.mini-btn:not(.primary):not(.danger):not(.is-danger):hover {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--text);
+}
+
+.mini-btn.is-active {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.mini-btn.primary {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 22%, transparent);
+  transition:
+    filter var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.mini-btn.primary:hover:not(:disabled) {
+  filter: brightness(1.07);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+.primary-btn {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 20%, transparent);
+  transition:
+    filter var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.primary-btn:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.icon-btn:hover {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+/* 面板工具栏里的次要动作：ghost，减少“按钮墙” */
+.panel-toolbar .mini-btn:not(.primary):not(.danger):not(.is-danger) {
+  background: transparent;
+}
+
+.panel-toolbar .mini-btn:not(.primary):not(.danger):not(.is-danger):hover {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.panel-toolbar .mini-btn:disabled {
+  opacity: 0.52;
+}
+
+/* ---------- 输入控件：去边框，靠底色与 focus halo ---------- */
+.settings-input,
+.settings-search-input,
+.settings-textarea,
+.chat-input,
+.subtitle-search-input,
+.mini-select {
+  border: 0;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.settings-input:focus,
+.settings-search-input:focus,
+.settings-textarea:focus,
+.chat-input:focus,
+.subtitle-search-input:focus,
+.mini-select:focus {
+  border-color: transparent;
+  background: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.settings-input,
+.settings-search-input {
+  height: 38px;
+  padding: 0 12px;
+  font-size: var(--fs-sm);
+}
+
+.settings-textarea {
+  padding: 10px 12px;
+  line-height: 1.65;
+}
+
+.chat-input {
+  padding: 10px 12px;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  border-radius: 12px;
+}
+
+.subtitle-search-input {
+  height: 30px;
+  padding: 0 10px;
+}
+
+.mini-select {
+  height: 28px;
+  padding: 0 8px;
+}
+
+/* ---------- 设置页：标题、导航、工具栏、卡片 ---------- */
+.settings-page {
+  background:
+    radial-gradient(900px 480px at 0% 0%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 60%),
+    var(--bg);
+}
+
+.settings-page-head {
+  padding: 18px 24px;
+  border-bottom: 0;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(18px) saturate(1.2);
+}
+
+.settings-page-title {
+  gap: 12px;
+}
+
+.settings-page-title > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+}
+
+.settings-page-name {
+  font-family: var(--font-display);
+  font-size: calc(var(--fs-lg) + 2px);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.settings-page-desc {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.settings-page-head-actions .mini-btn {
+  height: 32px;
+  border-radius: 10px;
+}
+
+.settings-page-body {
+  width: min(1320px, 100%);
+  margin: 0 auto;
+  gap: 20px;
+  padding: 20px 24px 24px;
+}
+
+.settings-nav {
+  flex: 0 0 208px;
+  gap: 4px;
+  padding: 4px 0 16px;
+}
+
+.settings-nav-group {
+  padding: 12px 12px 4px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+
+.settings-nav-item {
+  min-height: 40px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: var(--fs-sm);
+}
+
+.settings-nav-item.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: none;
+}
+
+.settings-nav-item.is-active svg {
+  color: var(--accent);
+}
+
+.settings-nav-item:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.settings-nav-item.is-active:hover {
+  background: var(--accent-soft);
+}
+
+.settings-page-content {
+  padding: 0 2px 32px;
+}
+
+.settings-page-content .settings-section {
+  margin: 0 0 14px;
+  border: 0;
+  border-radius: calc(var(--radius-card) + 2px);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.settings-page-content .settings-section-title {
+  padding: 16px 18px;
+}
+
+.settings-section-name {
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.settings-section-desc {
+  font-size: var(--fs-xs);
+  color: var(--faint);
+}
+
+.settings-page-content .settings-section-body {
+  gap: 12px;
+  padding: 4px 18px 18px;
+}
+
+.settings-page .settings-label {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.settings-page .settings-hint {
+  color: var(--faint);
+  font-size: var(--fs-xs);
+  line-height: 1.7;
+}
+
+.settings-page .settings-group {
+  border-radius: 12px;
+}
+
+/* 搜索 + 保存合并成一条现代工具栏 */
+.settings-sticky {
+  padding: 8px 2px 10px;
+  border-bottom: 0;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+.settings-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-search-row {
+  flex: 1 1 320px;
+  max-width: 460px;
+  gap: 8px;
+}
+
+.settings-search-row > svg {
+  color: var(--faint);
+}
+
+.settings-search-input {
+  height: 38px;
+}
+
+.settings-toolbar-end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.settings-toolbar-hint {
+  color: var(--faint);
+  font-size: var(--fs-xs);
+}
+
+.settings-toolbar-hint.is-dirty {
+  color: var(--warn);
+}
+
+/* 上手提示：安静的一条 note，而不是整块蓝色横幅 */
+.settings-guide {
+  gap: 6px;
+  padding: 12px 14px;
+  border: 0;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.settings-guide-title {
+  color: var(--accent);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.01em;
+}
+
+.settings-guide ul {
+  padding-left: 16px;
+  gap: 3px;
+}
+
+.settings-guide li {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.65;
+}
+
+/* 右侧目录 */
+.settings-toc {
+  flex: 0 0 176px;
+  padding: 4px 4px 16px 18px;
+  border-left: 0;
+}
+
+.settings-toc-title {
+  padding: 4px 8px 8px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.settings-toc-item {
+  padding: 7px 9px;
+  border-radius: 8px;
+  font-size: var(--fs-xs);
+}
+
+.settings-toc-item.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* 外观：主题卡与色板 */
+.appearance-theme-card {
+  padding: 10px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius-card) + 2px);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.appearance-theme-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  transform: translateY(-1px);
+}
+
+.appearance-theme-card.is-active {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+
+.appearance-theme-preview {
+  height: 48px;
+  border: 0;
+  border-radius: 10px;
+}
+
+.appearance-theme-name {
+  font-size: var(--fs-sm);
+}
+
+.appearance-theme-desc {
+  color: var(--faint);
+  font-size: var(--fs-xs);
+}
+
+.settings-swatch {
+  padding: 8px 4px 7px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.settings-swatch:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.settings-swatch.is-active {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: var(--accent-soft);
+}
+
+.appearance-segment {
+  padding: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.appearance-segment button {
+  padding: 6px 16px;
+  border-radius: 9px;
+  font-size: var(--fs-xs);
+}
+
+/* ---------- 浮层：命令面板 / 弹窗 ---------- */
+.palette {
+  width: min(600px, 84vw);
+  border: 0;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(24px) saturate(1.25);
+}
+
+.palette-input {
+  padding: 14px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  font-size: var(--fs-base);
+}
+
+.palette-list {
+  padding: 6px;
+}
+
+.palette-item {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: var(--fs-sm);
+}
+
+.palette-item.is-active {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.palette-item.is-ai.is-active {
+  background: var(--accent-soft);
+}
+
+/* ---------- 细节：动效与滚动条 ---------- */
+.mini-btn,
+.primary-btn,
+.settings-nav-item,
+.settings-toc-item,
+.mini-select,
+.appearance-segment button {
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+@keyframes ui-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.settings-page-content {
+  animation: ui-fade-in var(--dur-base) var(--ease-out);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 18%, transparent);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text) 30%, transparent);
+  background-clip: content-box;
+}
+
+@media (max-width: 980px) {
+  .settings-page-head {
+    padding: 14px 16px;
+  }
+
+  .settings-page-body {
+    width: 100%;
+    gap: 12px;
+    padding: 14px 14px 0;
+  }
+
+  .settings-toolbar {
+    gap: 8px;
+  }
+
+  .settings-search-row {
+    max-width: none;
+    flex-basis: 100%;
+  }
+
+  .settings-toolbar-end {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* ---------- 起始页：更安静的当代首页 ---------- */
+.start-clean {
+  --sc-text: var(--text);
+  --sc-muted: var(--muted);
+  --sc-faint: var(--faint);
+  --sc-glass: color-mix(in srgb, var(--surface) 44%, transparent);
+  --sc-glass-solid: color-mix(in srgb, var(--surface) 70%, transparent);
+  --sc-border: color-mix(in srgb, var(--surface) 42%, transparent);
+  --sc-border-soft: color-mix(in srgb, var(--text) 8%, transparent);
+  --sc-shadow: 0 24px 70px rgba(24, 22, 18, 0.12);
+  --sc-accent: var(--accent);
+  --sc-accent-soft: var(--accent-soft);
+  --sc-on-accent: var(--accent-ink);
+  background: #f1efe9;
+}
+
+.start-clean-dark {
+  --sc-text: var(--text);
+  --sc-muted: var(--muted);
+  --sc-faint: var(--faint);
+  --sc-glass: color-mix(in srgb, var(--surface) 44%, transparent);
+  --sc-glass-solid: color-mix(in srgb, var(--surface) 70%, transparent);
+  --sc-border: rgba(255, 255, 255, 0.08);
+  --sc-border-soft: rgba(255, 255, 255, 0.08);
+  --sc-shadow: 0 24px 70px rgba(0, 0, 0, 0.48);
+  background: #0b0d0f;
+}
+
+.start-clean-wall-aurora .sc-background {
+  background:
+    radial-gradient(90% 80% at 8% -4%, #dfeaf6 0%, rgba(223, 234, 246, 0) 55%),
+    radial-gradient(80% 70% at 96% 2%, #f6e7e1 0%, rgba(246, 231, 225, 0) 58%),
+    radial-gradient(70% 60% at 50% 100%, #e8f1e9 0%, rgba(232, 241, 233, 0) 60%),
+    linear-gradient(180deg, #faf9f5 0%, #eceef2 100%);
+}
+
+.start-clean-dark.start-clean-wall-aurora .sc-background {
+  background:
+    radial-gradient(90% 80% at 8% -4%, #16283a 0%, rgba(22, 40, 58, 0) 55%),
+    radial-gradient(80% 70% at 96% 2%, #2a1d22 0%, rgba(42, 29, 34, 0) 58%),
+    radial-gradient(70% 60% at 50% 100%, #122420 0%, rgba(18, 36, 32, 0) 60%),
+    linear-gradient(180deg, #0c0e11 0%, #090b0e 100%);
+}
+
+.sc-topbar {
+  padding: 22px 30px 0;
+}
+
+.sc-actions {
+  gap: 6px;
+}
+
+.sc-icon-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--sc-border);
+  border-radius: 12px;
+  background: var(--sc-glass);
+  color: var(--sc-muted);
+  backdrop-filter: blur(18px) saturate(1.2);
+}
+
+.sc-icon-btn:hover {
+  border-color: var(--sc-border-soft);
+  background: var(--sc-glass-solid);
+  color: var(--sc-text);
+}
+
+.sc-weather {
+  min-height: 36px;
+  border-color: var(--sc-border);
+  border-radius: 12px;
+  background: var(--sc-glass);
+}
+
+.sc-main {
+  gap: 26px;
+  padding: 6vh 28px 30px;
+}
+
+.sc-clock {
+  font-family: var(--font-display);
+  font-size: clamp(72px, 10vw, 104px);
+  font-weight: 200;
+  letter-spacing: -0.055em;
+  text-shadow: 0 4px 40px rgba(24, 22, 18, 0.08);
+}
+
+.sc-sub {
+  margin-top: 12px;
+  font-size: var(--fs-sm);
+}
+
+.sc-search-wrap {
+  width: min(660px, 100%);
+  height: 58px;
+  margin-top: 28px;
+  padding: 7px 8px;
+  border: 1px solid var(--sc-border);
+  border-radius: 22px;
+  background: var(--sc-glass-solid);
+  box-shadow: 0 20px 54px rgba(24, 22, 18, 0.12);
+}
+
+.sc-search-wrap:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--sc-border));
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent),
+    0 24px 60px rgba(24, 22, 18, 0.14);
+}
+
+.sc-search-input {
+  font-size: 17px;
+}
+
+.sc-go {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.sc-groups button {
+  border-radius: 999px;
+  padding: 6px 14px;
+}
+
+.sc-groups button.is-active {
+  border-color: transparent;
+  background: var(--sc-glass-solid);
+  box-shadow: var(--shadow-sm);
+}
+
+.sc-links {
+  gap: 24px 8px;
+  margin-top: 28px;
+}
+
+.sc-link {
+  padding: 10px 4px;
+  border-radius: 16px;
+}
+
+.sc-link:hover {
+  background: color-mix(in srgb, var(--sc-glass) 55%, transparent);
+}
+
+.start-clean .start-tile-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  box-shadow: 0 8px 22px rgba(24, 22, 18, 0.12);
+}
+
+.start-clean .start-tile-icon img {
+  inset: 7px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+}
+
+.sc-add-link {
+  border: 1px solid transparent;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.sc-add-link:hover {
+  border-color: var(--sc-border);
+  background: var(--sc-glass);
+}
+
+.sc-widgets {
+  gap: 14px;
+}
+
+.sc-card {
+  min-height: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--sc-border);
+  border-radius: 20px;
+  background: var(--sc-glass);
+  box-shadow: 0 20px 54px rgba(24, 22, 18, 0.1);
+}
+
+.sc-card > header {
+  color: var(--sc-muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.sc-card > header button {
+  color: var(--sc-faint);
+  font-size: 11px;
+}
+
+.sc-rank-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 18px;
+}
+
+.sc-rank-list button {
+  height: 32px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: var(--fs-xs);
+}
+
+.sc-rank {
+  width: 16px;
+  color: var(--sc-faint);
+  font-weight: 600;
+}
+
+.sc-rank.is-hot {
+  color: var(--sc-muted);
+}
+
+.sc-foot {
+  padding: 0 30px 16px;
+  color: var(--sc-faint);
+  font-size: 11px;
+}
+
+@media (max-width: 760px) {
+  .sc-rank-list {
+    grid-template-columns: 1fr;
+  }
+
+  .sc-topbar {
+    padding: 14px 16px 0;
+  }
+
+  .sc-main {
+    padding: 3vh 16px 20px;
+  }
+
+  .sc-foot {
+    padding: 0 16px 12px;
+  }
+}
+
+/* ---------- 工作台页与页头对齐 ---------- */
+.settings-page-head {
+  padding-left: max(24px, calc((100% - 1320px) / 2 + 24px));
+  padding-right: max(24px, calc((100% - 1320px) / 2 + 24px));
+}
+
+.library-page-body {
+  width: min(1320px, 100%);
+  padding: 20px 24px 28px;
+}
+
+.library-page-body > .panel {
+  border: 0;
+  border-radius: calc(var(--radius-card) + 2px);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  padding: 16px 18px;
+}
+
+.library-search {
+  height: 38px;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.library-search input {
+  font-size: var(--fs-sm);
+}
+
+@media (max-width: 980px) {
+  .settings-page-head {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .library-page-body {
+    padding: 14px 14px 20px;
+  }
+}
+
+/* ---------- 首轮截图后的修正：密度与溢出 ---------- */
+.app-titlebar {
+  background: var(--surface);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  backdrop-filter: none;
+}
+
+.side-content {
+  padding: 10px 12px 14px;
+}
+
+.panel-toolbar .mini-btn {
+  height: 28px;
+  padding: 0 5px;
+}
+
+.panel-toolbar .mini-btn.primary {
+  height: 28px;
+  padding: 0 7px;
+}
+
+.panel-toolbar .icon-btn {
+  width: 20px;
+  height: 20px;
+}
+
+.panel-toolbar .toolbar-actions {
+  gap: 2px;
+}
+
+.side-footer {
+  gap: 6px;
+  padding: 10px 12px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.side-footer .task-label {
+  white-space: nowrap;
+}
+
+/* 侧栏网页入口：优先整行铺满，放不下再换行，避免被裁掉 */
+.side-nav-web {
+  flex-wrap: wrap;
+  gap: 0;
+  padding: 0 8px 6px;
+  overflow: visible;
+}
+
+.side-nav-web .side-nav-item {
+  flex: 0 0 25px;
+  width: 25px;
+  height: 25px;
+}
+
+.side-nav-web .side-nav-add {
+  position: static;
+  box-shadow: none;
+  background: transparent;
+}
+
+.side-nav-web .side-nav-add:hover {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+/* 外观里的分段控件不要被 flex 拉满 */
+.appearance-segment {
+  align-self: flex-start;
+  width: fit-content;
+}
+
+/* 聊天空态回到面板底色，不要浮出一张白卡 */
+.chat-body .empty-state {
+  background: transparent;
+  border-radius: 0;
+  padding: 8px 2px;
+}
+
+.chat-chip {
+  gap: 2px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+
+.chat-bar-left {
+  gap: 4px;
+  row-gap: 4px;
+}
+
+.chat-composer {
+  padding-top: 10px;
+}
+
+.chat-suggestion {
+  border: 0;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  border-radius: 10px;
+  font-size: var(--fs-xs);
+}
+
+.chat-suggestion:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+/* 对话输入区：让状态胶囊占满一行，发送区单独一行，避免 4 段换行 */
+.chat-composer-bar {
+  flex-wrap: wrap;
+}
+
+.chat-bar-left {
+  flex: 1 1 100%;
+}
+
+.chat-bar-right {
+  width: 100%;
+  justify-content: flex-end;
+}
+
+/* 面板头部：标题独占一行，动作整行左对齐，避免按钮墙被挤成窄列 */
+.panel-toolbar .toolbar-actions {
+  flex: 1 1 100%;
+  justify-content: flex-start;
+  margin-left: 0;
+}
+
+/* 字幕面板的刷新放到标题行右侧，避免最后一行只剩一个图标 */
+.panel-toolbar {
+  position: relative;
+}
+
+.panel-toolbar .toolbar-actions > .icon-btn[title='刷新'] {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+/* ---------- 选择性玻璃材质（2026-12） ----------
+   原则：外壳/浮层用透明玻璃，内容卡片用高不透明度玻璃；
+   通过 data-ui-glass=off 可整体退回实色。 ---------- */
+
+/* 让玻璃有东西可模糊：更明显的环境色，而不是纯灰背景 */
+body {
+  background:
+    radial-gradient(1100px 520px at 0% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 55%),
+    radial-gradient(900px 480px at 100% 0%, color-mix(in srgb, var(--brand) 7%, transparent), transparent 55%),
+    var(--bg);
+}
+
+.app-shell {
+  background:
+    radial-gradient(1000px 620px at 0% -10%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 60%),
+    radial-gradient(820px 520px at 100% 0%, color-mix(in srgb, var(--brand) 16%, transparent), transparent 55%),
+    radial-gradient(900px 620px at 55% 18%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
+    radial-gradient(700px 520px at 55% 100%, color-mix(in srgb, var(--ok) 10%, transparent), transparent 60%),
+    var(--bg);
+}
+
+.app-titlebar {
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 42%), var(--glass-bg-strong);
+  border-bottom: 1px solid var(--glass-border);
+  backdrop-filter: blur(calc(var(--glass-blur) + 4px)) saturate(var(--glass-saturate));
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+.address-bar {
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 45%), var(--glass-bg);
+  backdrop-filter: blur(calc(var(--glass-blur) + 8px)) saturate(calc(var(--glass-saturate) + 0.1));
+  box-shadow: var(--shadow-sm), inset 0 1px 0 var(--glass-highlight);
+}
+
+.app-shell.vertical-tabs .tab-strip {
+  background: var(--glass-bg-soft);
+  border-right: 1px solid var(--glass-border);
+  backdrop-filter: blur(calc(var(--glass-blur) - 4px)) saturate(var(--glass-saturate));
+}
+
+.tab.is-active {
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 var(--glass-highlight);
+}
+
+.sidebar {
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 40%), var(--glass-bg-strong);
+  backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(var(--glass-saturate));
+  box-shadow: var(--shadow-md), inset 0 1px 0 var(--glass-highlight);
+}
+
+/* 设置页：页面本身铺环境色，卡片是高不透明度玻璃 */
+.settings-page {
+  background:
+    radial-gradient(900px 520px at 0% 0%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 60%),
+    radial-gradient(700px 480px at 100% 10%, color-mix(in srgb, var(--brand) 14%, transparent), transparent 55%),
+    radial-gradient(900px 620px at 55% 26%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
+    radial-gradient(700px 480px at 50% 100%, color-mix(in srgb, var(--ok) 10%, transparent), transparent 60%),
+    var(--bg);
+}
+
+.settings-page-head {
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 46%), var(--glass-bg-strong);
+  border-bottom: 1px solid var(--glass-border);
+  backdrop-filter: blur(calc(var(--glass-blur) + 2px)) saturate(var(--glass-saturate));
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+.settings-sticky {
+  background: var(--glass-overlay);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+
+.settings-page-content .settings-section {
+  border: 1px solid var(--glass-border);
+  border-radius: calc(var(--radius-card) + 6px);
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 42%), var(--glass-card);
+  backdrop-filter: blur(24px) saturate(1.4);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 var(--glass-highlight);
+}
+
+.settings-guide {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+.library-page-body > .panel {
+  border: 1px solid var(--glass-border);
+  border-radius: calc(var(--radius-card) + 6px);
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 42%), var(--glass-card);
+  backdrop-filter: blur(24px) saturate(1.4);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 var(--glass-highlight);
+}
+
+/* 浮层：命令面板 / 弹窗 / 任务抽屉 / 下拉 */
+.palette {
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 46%), var(--glass-overlay);
+  backdrop-filter: blur(calc(var(--glass-blur) + 8px)) saturate(1.8);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+.confirm-card {
+  border: 1px solid var(--glass-border);
+  border-radius: calc(var(--radius-overlay) + 4px);
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 46%), var(--glass-overlay);
+  backdrop-filter: blur(calc(var(--glass-blur) + 4px)) saturate(1.6);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+.task-drawer {
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 44%), var(--glass-overlay);
+  backdrop-filter: blur(calc(var(--glass-blur) + 2px)) saturate(1.5);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+.chat-menu,
+.address-suggest {
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 44%), var(--glass-overlay);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+/* 起始页：更强的玻璃，但用高光边和阴影保住轮廓 */
+.start-clean .sc-search-wrap {
+  border: 1px solid var(--sc-border);
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 45%), var(--sc-glass-solid);
+  backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow: 0 24px 70px rgba(24, 22, 18, 0.16), inset 0 1px 0 var(--glass-highlight);
+}
+
+.start-clean-dark .sc-search-wrap {
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.48), inset 0 1px 0 var(--glass-highlight);
+}
+
+.start-clean .sc-card {
+  border: 1px solid var(--sc-border);
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 45%), var(--sc-glass);
+  backdrop-filter: blur(28px) saturate(1.7);
+  box-shadow: 0 24px 60px rgba(24, 22, 18, 0.14), inset 0 1px 0 var(--glass-highlight);
+}
+
+.start-clean-dark .sc-card {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 var(--glass-highlight);
+}
+
+.start-clean .sc-icon-btn,
+.start-clean .sc-weather {
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 50%), var(--sc-glass);
+  backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+/* 关闭毛玻璃：实色 + 去掉合成层 */
+:root[data-ui-glass='off'] .start-clean {
+  --sc-glass: var(--surface);
+  --sc-glass-solid: var(--surface);
+  --sc-border: var(--border);
+  --sc-shadow: var(--shadow-sm);
+}
+
+:root[data-ui-glass='off'] :is(.app-titlebar, .address-bar, .sidebar, .tab-strip, .tab.is-active, .settings-page-head, .settings-sticky, .settings-page-content .settings-section, .settings-guide, .library-page-body > .panel, .palette, .confirm-card, .task-drawer, .chat-menu, .address-suggest, .start-clean .sc-search-wrap, .start-clean .sc-card, .start-clean .sc-icon-btn, .start-clean .sc-weather) {
+  backdrop-filter: none;
+}
+
+:root[data-ui-glass='off'] .palette,
+:root[data-ui-glass='off'] .confirm-card {
+  box-shadow: var(--shadow-lg);
+}
+
+/* 关闭毛玻璃时连环境色一起收掉，保证真正“实色 + 可读” */
+:root[data-ui-glass='off'] body,
+:root[data-ui-glass='off'] .app-shell,
+:root[data-ui-glass='off'] .settings-page {
+  background: var(--bg);
+}
+
+/* ---------- 玻璃浮层补齐：菜单、弹窗、向导、全局搜索 ---------- */
+.gs-panel,
+.wizard-card,
+.compare-modal,
+.reader-sheet,
+.download-dialog,
+.tab-group-dialog,
+.synth-card {
+  border: 1px solid var(--glass-border);
+  border-radius: calc(var(--radius-overlay) + 4px);
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 45%), var(--glass-overlay);
+  backdrop-filter: blur(calc(var(--glass-blur) + 4px)) saturate(1.6);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+.tab-menu,
+.tab-actions-menu,
+.tab-preview,
+.chat-model-menu,
+.bookmark-bar-menu,
+.settings-toast {
+  border: 1px solid var(--glass-border);
+  border-radius: calc(var(--radius-card) + 2px);
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 45%), var(--glass-overlay);
+  backdrop-filter: blur(calc(var(--glass-blur) + 2px)) saturate(1.5);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+.convert-format {
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 45%), var(--glass-overlay);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+.start-clean .sc-modal {
+  border: 1px solid var(--sc-border);
+  border-radius: 20px;
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 45%), var(--glass-overlay);
+  backdrop-filter: blur(calc(var(--glass-blur) + 2px)) saturate(1.6);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+.start-clean .sc-context,
+.start-clean .sc-engine-menu,
+.start-clean .sc-suggest {
+  border: 1px solid var(--sc-border);
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 45%), var(--sc-glass-solid);
+  backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+:root[data-ui-glass='off'] :is(.gs-panel, .wizard-card, .compare-modal, .reader-sheet, .download-dialog, .tab-group-dialog, .synth-card, .tab-menu, .tab-actions-menu, .tab-preview, .chat-model-menu, .bookmark-bar-menu, .settings-toast, .convert-format, .sc-modal, .sc-context, .sc-engine-menu, .sc-suggest) {
+  backdrop-filter: none;
+}
+
+:root[data-ui-glass='off'] :is(.gs-panel, .wizard-card, .compare-modal, .reader-sheet, .download-dialog, .tab-group-dialog, .synth-card, .sc-modal) {
+  box-shadow: var(--shadow-lg);
+}
+
+:root[data-ui-glass='off'] :is(.tab-menu, .tab-actions-menu, .tab-preview, .chat-model-menu, .bookmark-bar-menu, .settings-toast, .convert-format, .sc-context, .sc-engine-menu, .sc-suggest) {
+  box-shadow: var(--shadow-pop);
+}
+
+/* 玻璃层的边界/圆角收口 */
+.settings-sticky {
+  border-bottom: 1px solid color-mix(in srgb, var(--glass-border) 60%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+.chat-menu,
+.address-suggest,
+.task-drawer {
+  border-radius: calc(var(--radius-card) + 2px);
+}
+
+.start-clean .sc-context,
+.start-clean .sc-engine-menu,
+.start-clean .sc-suggest {
+  border-radius: 14px;
+}
+
+/* 关闭毛玻璃时彻底禁用合成层，避免“看起来实色、底层还在 blur” */
+:root[data-ui-glass='off'] *,
+:root[data-ui-glass='off'] *::before,
+:root[data-ui-glass='off'] *::after {
+  backdrop-filter: none !important;
+}
+
+/* 任务抽屉头部：一行内收，标题不换行 */
+.task-head {
+  gap: 4px;
+}
+
+.task-head-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.task-head .mini-btn {
+  height: 26px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+
+.task-head .icon-btn {
+  flex: none;
+}
+
+/* 对话输入区的弹层要压在消息区之上 */
+.chat-composer {
+  position: relative;
+  z-index: 5;
+}
+
+.chat-model-menu {
+  z-index: 80;
+}
+
+/* 文字密集的列表菜单：保留玻璃边与高光，但用实色底保证可读 */
+.address-suggest,
+.bookmark-bar-menu,
+.chat-model-menu {
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 45%), var(--surface);
+  backdrop-filter: none;
+}
+
+/* ---------- 收口：把设置页从“一叠玻璃卡片”改成“一整块玻璃” ----------
+   背景只保留一条主色环境光；内容是一块连续玻璃，分区用分隔线。 ---------- */
+.app-shell {
+  background:
+    radial-gradient(1100px 620px at 0% -10%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 62%),
+    radial-gradient(800px 520px at 100% 0%, color-mix(in srgb, var(--brand) 5%, transparent), transparent 55%),
+    var(--bg);
+}
+
+.settings-page {
+  background:
+    radial-gradient(1000px 600px at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 62%),
+    linear-gradient(180deg, #f7f5f1 0%, #f1efe9 100%);
+}
+
+.settings-page-head {
+  background: transparent;
+  border-bottom: 0;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.settings-page-content {
+  margin: 0;
+  padding: 0 0 20px;
+  border: 1px solid var(--glass-border);
+  border-radius: calc(var(--radius-card) + 8px);
+  background: linear-gradient(135deg, var(--glass-sheen), transparent 42%), var(--glass-card);
+  backdrop-filter: blur(24px) saturate(1.35);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 var(--glass-highlight);
+  overflow-y: auto;
+}
+
+.settings-page-content .settings-section {
+  margin: 0 16px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.settings-page-content .settings-section:last-of-type {
+  border-bottom: 0;
+}
+
+.settings-page-content .settings-section-title {
+  padding: 18px 4px 12px;
+}
+
+.settings-page-content .settings-section-body {
+  padding: 0 4px 18px;
+}
+
+.settings-sticky {
+  margin: 0;
+  padding: 8px 16px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  border-radius: 0;
+  background: var(--glass-overlay);
+  backdrop-filter: blur(20px) saturate(1.4);
+}
+
+.settings-guide {
+  margin: 0 16px 14px;
+}
+
+.settings-page-content .settings-panel {
+  background: transparent;
+  padding: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .settings-page {
+    background:
+      radial-gradient(1000px 600px at 0% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 62%),
+      var(--bg);
+  }
+}

@@ -231,7 +231,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     startWidgets: ['weather', 'todo', 'pomodoro', 'notes', 'hot', 'recent', 'history', 'quote'],
     startWeather: true,
     startCity: '上海',
-    startHotSearch: true,
+    startHotSearch: false,
     siteZoom: {},
     siteDarkDisabled: [],
     startFolders: [],
@@ -254,7 +254,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
       enabled: false,
       accelerator: 'Control+Alt+X'
     },
-    accentColor: '#4f6f8f',
+    accentColor: '#22637a',
     colorScheme: 'custom',
     density: 'comfortable',
     customCss: '',
@@ -756,10 +756,14 @@ function normalize(input: unknown): AppSettings {
         base.general.quickAsk.accelerator = accelerator || 'Control+Alt+X';
       }
       const accent = String(raw.general.accentColor || '').trim();
-      base.general.accentColor = /^#[0-9a-f]{6}$/i.test(accent) ? accent : '#4f6f8f';
-      base.general.colorScheme = isColorSchemeId(raw.general.colorScheme)
+      const colorScheme = isColorSchemeId(raw.general.colorScheme)
         ? raw.general.colorScheme
         : 'custom';
+      // 旧默认海盐蓝按新默认迁移；用户显式选的其他颜色不动。
+      const legacyAccent = colorScheme === 'custom' && accent.toLowerCase() === '#4f6f8f';
+      base.general.accentColor =
+        /^#[0-9a-f]{6}$/i.test(accent) && !legacyAccent ? accent : '#22637a';
+      base.general.colorScheme = colorScheme;
       base.general.density = raw.general.density === 'compact' ? 'compact' : 'comfortable';
       if (typeof raw.general.customCss === 'string') {
         base.general.customCss = raw.general.customCss.slice(0, 20000);
@@ -968,7 +972,7 @@ function normalize(input: unknown): AppSettings {
         typeof raw.general.startCity === 'string' && raw.general.startCity.trim()
           ? raw.general.startCity.trim().slice(0, 20)
           : '上海';
-      base.general.startHotSearch = raw.general.startHotSearch !== false;
+      base.general.startHotSearch = raw.general.startHotSearch === true;
       base.general.syncFolder =
         typeof raw.general.syncFolder === 'string' ? raw.general.syncFolder.slice(0, 500) : '';
       base.general.autoStart = raw.general.autoStart === true;

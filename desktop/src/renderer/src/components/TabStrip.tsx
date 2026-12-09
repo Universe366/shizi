@@ -335,6 +335,7 @@ export function TabStrip({
         actionsRef.current?.querySelector<HTMLButtonElement>('.tab-head-new:last-of-type') ?? null;
       if (event.key === 'Escape') {
         event.preventDefault();
+        event.stopPropagation();
         setActionsOpen(false);
         trigger?.focus();
         return;
@@ -367,7 +368,10 @@ export function TabStrip({
     if (!groupMenu) return;
     const close = () => setGroupMenu(null);
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setGroupMenu(null);
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      setGroupMenu(null);
     };
     document.addEventListener('mousedown', close);
     document.addEventListener('keydown', onKey);
@@ -388,6 +392,7 @@ export function TabStrip({
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
+        event.stopPropagation();
         setMenu(null);
         listRef.current?.focus({ preventScroll: true });
         return;

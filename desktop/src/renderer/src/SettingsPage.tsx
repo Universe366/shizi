@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { SettingsPanel } from './components/SettingsPanel';
 import { SETTINGS_GROUPS } from './components/settings/registry';
 import { askConfirm } from './components/ui/confirm';
@@ -120,7 +121,7 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
         </div>
         <div className="settings-page-head-actions">
           <button className="mini-btn" onClick={() => void close()}>
-            关闭
+            <X size={12} /> 关闭
           </button>
         </div>
       </header>

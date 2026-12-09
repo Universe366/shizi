@@ -2,8 +2,8 @@ interface Props {
   weatherOn: boolean;
   city: string;
   hotOn: boolean;
-  showRecent: boolean;
   showTabs: boolean;
+  showBookmarks: boolean;
   showNotes: boolean;
   showTodo: boolean;
   showPomodoro: boolean;
@@ -12,8 +12,8 @@ interface Props {
   onCity: (value: string) => void;
   onCityBlur: () => void;
   onHot: (value: boolean) => void;
-  onRecent: (value: boolean) => void;
   onTabs: (value: boolean) => void;
+  onBookmarks: (value: boolean) => void;
   onNotes: (value: boolean) => void;
   onTodo: (value: boolean) => void;
   onPomodoro: (value: boolean) => void;
@@ -25,8 +25,8 @@ export function StartPageWidgetSettings({
   weatherOn,
   city,
   hotOn,
-  showRecent,
   showTabs,
+  showBookmarks,
   showNotes,
   showTodo,
   showPomodoro,
@@ -35,8 +35,8 @@ export function StartPageWidgetSettings({
   onCity,
   onCityBlur,
   onHot,
-  onRecent,
   onTabs,
+  onBookmarks,
   onNotes,
   onTodo,
   onPomodoro,
@@ -58,24 +58,24 @@ export function StartPageWidgetSettings({
         <input value={city} onChange={(event) => onCity(event.target.value)} onBlur={onCityBlur} />
       </label>
       <label className="sc-check">
-        <input type="checkbox" checked={hotOn} onChange={(event) => onHot(event.target.checked)} />
-        B 站热搜
-      </label>
-      <label className="sc-check">
-        <input
-          type="checkbox"
-          checked={showRecent}
-          onChange={(event) => onRecent(event.target.checked)}
-        />
-        最近打开
-      </label>
-      <label className="sc-check">
         <input
           type="checkbox"
           checked={showTabs}
           onChange={(event) => onTabs(event.target.checked)}
         />
         打开的标签
+      </label>
+      <label className="sc-check">
+        <input
+          type="checkbox"
+          checked={showBookmarks}
+          onChange={(event) => onBookmarks(event.target.checked)}
+        />
+        书签
+      </label>
+      <label className="sc-check">
+        <input type="checkbox" checked={hotOn} onChange={(event) => onHot(event.target.checked)} />
+        B 站热搜（可选）
       </label>
       <label className="sc-check">
         <input

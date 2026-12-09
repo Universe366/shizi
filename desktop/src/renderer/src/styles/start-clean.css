@@ -129,6 +129,11 @@
   backdrop-filter: blur(18px) saturate(1.2);
 }
 
+.sc-weather.is-empty {
+  /* 天气关闭或拉取失败时不要留一个空白玻璃胶囊 */
+  visibility: hidden;
+}
+
 .sc-weather svg {
   color: var(--sc-text);
 }
@@ -512,7 +517,8 @@
 .sc-widgets {
   width: min(760px, 100%);
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, 230px);
+  justify-content: center;
   gap: 12px;
 }
 
@@ -527,6 +533,10 @@
   background: var(--sc-glass);
   box-shadow: var(--sc-shadow);
   backdrop-filter: blur(22px) saturate(1.15);
+}
+
+.sc-card-hot {
+  min-height: 0;
 }
 
 .sc-card > header {
@@ -577,6 +587,13 @@
 .sc-rank-list button:hover,
 .sc-recent-list button:hover {
   background: var(--sc-border-soft);
+}
+
+.sc-rank-list button > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sc-rank {

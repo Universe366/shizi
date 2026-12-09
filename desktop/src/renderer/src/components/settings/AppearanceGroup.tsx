@@ -98,6 +98,19 @@ export function AppearanceGroup({ value, onChange }: Props) {
           ))}
         </div>
 
+        <div className="settings-label">材质</div>
+        <label className="settings-check">
+          <input
+            type="checkbox"
+            checked={value.uiGlass !== false}
+            onChange={(event) => onChange({ uiGlass: event.target.checked })}
+          />
+          毛玻璃（半透明模糊）
+        </label>
+        <div className="settings-hint">
+          对顶栏、侧栏、卡片和浮层生效；低配设备或文字发糊时可关闭。
+        </div>
+
         <label className="settings-check">
           <input
             type="checkbox"
