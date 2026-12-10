@@ -100,6 +100,11 @@ export function CompanionWindow() {
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [webSettingsOpen, setWebSettingsOpen] = useState(false);
   const [fontScale, setFontScale] = useState(1);
+  const [addPageOpen, setAddPageOpen] = useState(false);
+  const [newPageTitle, setNewPageTitle] = useState('');
+  const [newPageUrl, setNewPageUrl] = useState('');
+  const [addPageError, setAddPageError] = useState('');
+  const [addingPage, setAddingPage] = useState(false);
   const [images, setImages] = useState<string[]>([]);
   const [webOn, setWebOn] = useState(false);
   const [platforms, setPlatforms] = useState<AiPlatform[]>([]);
@@ -364,6 +369,41 @@ export function CompanionWindow() {
       settings.general.sidebarFontScale = value;
       void window.bsub.saveSettings(settings);
     });
+  };
+
+  const addPage = async () => {
+    let url = newPageUrl.trim();
+    if (!url) {
+      setAddPageError('请填写网址');
+      return;
+    }
+    if (/^(javascript|data|file|ftp|mailto|blob|chrome|edge|about):/i.test(url)) {
+      setAddPageError('只支持 http/https 网址');
+      return;
+    }
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) url = `https://${url}`;
+    setAddingPage(true);
+    setAddPageError('');
+    try {
+      const response = await window.bsub.addSidebarPage?.({
+        title: newPageTitle.trim(),
+        url
+      });
+      if (!response?.ok) {
+        setAddPageError(response?.error || '添加失败');
+        return;
+      }
+      if (!response.data.added) {
+        setAddPageError('这个网址已经在侧栏里了');
+        return;
+      }
+      setPages((current) => [...current, response.data.page]);
+      setAddPageOpen(false);
+      setNewPageTitle('');
+      setNewPageUrl('');
+    } finally {
+      setAddingPage(false);
+    }
   };
 
   const startShortcuts = shortcuts
@@ -781,14 +821,6 @@ export function CompanionWindow() {
           </div>
           )}
           <div className="companion-start">
-            <div className="companion-start-hero">
-              <span className="companion-start-mark">拾</span>
-              <div>
-                <div className="companion-start-title">随身浏览</div>
-                <div className="companion-start-sub">输入搜索或网址，也可以从下面直接打开</div>
-              </div>
-            </div>
-
             {startShortcuts.length > 0 && (
               <section className="companion-start-section">
                 <div className="companion-start-label">快捷方式</div>
@@ -815,9 +847,23 @@ export function CompanionWindow() {
               </section>
             )}
 
-            {pages.length > 0 && (
-              <section className="companion-start-section">
+            <section className="companion-start-section">
+              <div className="companion-start-section-head">
                 <div className="companion-start-label">侧栏网页</div>
+                <button
+                  type="button"
+                  className="companion-add-page"
+                  onClick={() => {
+                    setNewPageTitle('');
+                    setNewPageUrl('');
+                    setAddPageError('');
+                    setAddPageOpen(true);
+                  }}
+                >
+                  <Plus size={11} /> 添加
+                </button>
+              </div>
+              {pages.length > 0 ? (
                 <div className="companion-link-grid">
                   {pages.slice(0, 8).map((page) => (
                     <button
@@ -838,8 +884,10 @@ export function CompanionWindow() {
                     </button>
                   ))}
                 </div>
-              </section>
-            )}
+              ) : (
+                <div className="companion-empty">还没有侧栏网页，点「添加」加一个。</div>
+              )}
+            </section>
 
             {startBookmarks.length > 0 && (
               <section className="companion-start-section">
@@ -867,10 +915,64 @@ export function CompanionWindow() {
               </section>
             )}
 
-            {!startShortcuts.length && !pages.length && !startBookmarks.length && (
-              <div className="companion-empty">还没有快捷入口；在主窗口起始页添加快捷方式或书签。</div>
-            )}
           </div>
+        </div>
+      )}
+      {addPageOpen && (
+        <div
+          className="companion-dialog-backdrop"
+          onClick={() => {
+            if (!addingPage) setAddPageOpen(false);
+          }}
+        >
+          <form
+            className="companion-dialog"
+            onClick={(event) => event.stopPropagation()}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void addPage();
+            }}
+          >
+            <div className="companion-dialog-head">
+              <strong>添加侧栏网页</strong>
+              <button
+                type="button"
+                title="关闭"
+                onClick={() => {
+                  if (!addingPage) setAddPageOpen(false);
+                }}
+              >
+                <X size={14} />
+              </button>
+            </div>
+            <label>
+              <span>名称</span>
+              <input
+                value={newPageTitle}
+                placeholder="留空自动用域名"
+                autoFocus
+                onChange={(event) => setNewPageTitle(event.target.value)}
+              />
+            </label>
+            <label>
+              <span>网址</span>
+              <input
+                value={newPageUrl}
+                placeholder="https://example.com 或 example.com"
+                spellCheck={false}
+                onChange={(event) => setNewPageUrl(event.target.value)}
+              />
+            </label>
+            {addPageError && <div className="companion-dialog-error">{addPageError}</div>}
+            <div className="companion-dialog-actions">
+              <button type="button" onClick={() => setAddPageOpen(false)} disabled={addingPage}>
+                取消
+              </button>
+              <button type="submit" className="is-primary" disabled={addingPage}>
+                {addingPage ? '添加中…' : '添加'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>
