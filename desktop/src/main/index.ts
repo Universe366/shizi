@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, globalShortcut, Tray, nativeTheme, session } from 'electron';
+import { app, BrowserWindow, dialog, globalShortcut, Tray, nativeImage, nativeTheme, session } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { TabManager } from './tabs';
@@ -183,6 +183,11 @@ function createWindow(): void {
 
   if (mainWindow) {
     edgeDock?.dispose();
+    const dockIconPath =
+      resolveResource('extension/icons/icon128.png') || resolveResource('tray.png');
+    const dockIconDataUrl = dockIconPath
+      ? nativeImage.createFromPath(dockIconPath).toDataURL()
+      : '';
     edgeDock = new EdgeDock({
       win: mainWindow,
       enabled: () => loadSettings().general.edgeDock !== false,
@@ -190,6 +195,7 @@ function createWindow(): void {
       iconOpacity: () => loadSettings().general.edgeDockIconOpacity ?? 0.55,
       iconPeek: () => loadSettings().general.edgeDockIconPeek !== false,
       doubleClickCompanion: () => loadSettings().general.edgeDockDoubleClick !== false,
+      iconDataUrl: dockIconDataUrl,
       loadIconPosition: () => loadSettings().general.edgeDockIcon ?? null,
       saveIconPosition: (position) => {
         const settings = loadSettings();

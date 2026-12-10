@@ -14,6 +14,8 @@ export interface EdgeDockOptions {
   doubleClickCompanion?: () => boolean;
   /** 是否显示常驻图标（默认 true）。 */
   iconVisible?: () => boolean;
+  /** 品牌图标 data URL；为空时回退「拾」字。 */
+  iconDataUrl?: string;
   loadIconPosition?: () => IconPosition | null;
   saveIconPosition?: (position: IconPosition) => void;
   /** 收起/展开时同步桌宠窗口的显隐。 */
@@ -496,16 +498,19 @@ export class EdgeDock {
   }
 
   private iconHtml(): string {
-    const face = '拾';
+    const face = this.options.iconDataUrl
+      ? `<img class="app-icon" src="${this.options.iconDataUrl}" alt="">`
+      : '拾';
     const html = `<!doctype html><meta charset="utf-8"><style>
       html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none}
       #s{width:${ICON_SIZE}px;height:${ICON_SIZE}px;display:grid;place-items:center;
         transform:translate(var(--ox,0px),var(--oy,0px))}
       #b{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
-        background:linear-gradient(145deg,#2f7f97,#22637a);color:#fff;
+        background:${this.options.iconDataUrl ? 'transparent' : 'linear-gradient(145deg,#2f7f97,#22637a)'};color:#fff;
         font:700 17px/1 'Microsoft YaHei',sans-serif;
         box-shadow:0 4px 12px rgba(0,0,0,.22);transition:transform .12s ease}
       #b:hover{transform:scale(1.08)}
+      #b .app-icon{width:32px;height:32px;border-radius:9px;display:block;object-fit:contain}
       </style><div id="s"><div id="b">${face}</div></div>
       <script>
         const { ipcRenderer } = require('electron');

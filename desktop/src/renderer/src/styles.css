@@ -553,7 +553,7 @@ progress {
 .sidebar.is-collapsed .brand-text,
 .sidebar.is-collapsed .side-content,
 .sidebar.is-collapsed .side-footer,
-.sidebar.is-collapsed .side-nav-item span {
+.sidebar.is-collapsed .side-nav-item > span:not(.side-nav-icon-wrap):not(.plugin-nav-icon) {
   display: none;
 }
 
