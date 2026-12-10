@@ -196,7 +196,6 @@ function createWindow(): void {
         settings.general.edgeDockIcon = position;
         saveSettings(settings);
       },
-      petTheme: () => String(loadSettings().general.petTheme || 'sakura'),
       onActivate: () => openCompanionWindow(),
       onHideIcon: () => {
         const settings = loadSettings();

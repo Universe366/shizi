@@ -1927,3 +1927,32 @@ body {
     max-height: calc(100vh - 20px);
   }
 }
+
+/* 小屏顶部压缩：地址栏和标题栏不抢正文高度 */
+@media (max-width: 900px) {
+  .app-titlebar {
+    flex-basis: 30px;
+    height: 30px;
+  }
+
+  .app-titlebar-btn {
+    width: 38px;
+  }
+
+  .address-bar {
+    height: 38px;
+    min-height: 38px;
+    flex-basis: 38px;
+    margin: 3px 6px 2px;
+    padding: 2px 5px;
+  }
+
+  .address-field {
+    height: 30px;
+  }
+
+  .address-bar .nav-btn {
+    width: 26px;
+    height: 26px;
+  }
+}

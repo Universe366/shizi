@@ -17,10 +17,18 @@ import {
   Plus,
   RotateCw,
   Send,
+  Settings2,
   Square,
   X
 } from 'lucide-react';
-import type { AiPlatform, ChatConversation, ChatMessage, PageInfo, StoredChatMessage, WebReference } from '../../shared/types';
+import type { AiPlatform, Bookmark, ChatConversation, ChatMessage, PageInfo, StartShortcut, StoredChatMessage, WebReference } from '../../shared/types';
+import {
+  SEARCH_ENGINES,
+  buildSearchUrl,
+  isSearchEngineId,
+  type SearchEngineId
+} from '../../shared/searchEngines';
+import { faviconOf, hostOf, originOf } from './components/start/model';
 import { Markdown } from './components/Markdown';
 import { ChatHistoryPanel } from './components/ChatHistoryPanel';
 import { ChatModelPicker, type ModelRef } from './components/ChatModelPicker';
@@ -41,6 +49,26 @@ function desktopInfo(): PageInfo {
 
 interface Line { role: 'user' | 'assistant'; text: string; sources?: WebReference[]; images?: string[] }
 
+function CompanionLinkIcon({ url, label }: { url: string; label: string }) {
+  const [failed, setFailed] = useState(false);
+  const origin = originOf(url);
+  return (
+    <span className="companion-link-icon" aria-hidden>
+      {origin && !failed ? (
+        <img
+          src={faviconOf(url)}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span>{label.slice(0, 1).toUpperCase()}</span>
+      )}
+    </span>
+  );
+}
+
 export function CompanionWindow() {
   const [tab, setTab] = useState<'chat' | 'web'>('chat');
   const [lines, setLines] = useState<Line[]>([]);
@@ -60,10 +88,18 @@ export function CompanionWindow() {
   const [notice, setNotice] = useState('');
   const [pinned, setPinned] = useState(false);
   const [zoom, setZoom] = useState(1);
-  const [engine, setEngine] = useState<'bili' | 'bing' | 'baidu'>(() => {
+  const [engine, setEngine] = useState<SearchEngineId>(() => {
     const saved = localStorage.getItem('companion-engine');
-    return saved === 'bili' || saved === 'baidu' || saved === 'bing' ? saved : 'bing';
+    if (saved === 'bili') return 'bilibili';
+    return isSearchEngineId(saved) ? saved : 'bing';
   });
+  const [customEngine, setCustomEngine] = useState(
+    () => localStorage.getItem('companion-custom-engine') || ''
+  );
+  const [shortcuts, setShortcuts] = useState<StartShortcut[]>([]);
+  const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
+  const [webSettingsOpen, setWebSettingsOpen] = useState(false);
+  const [fontScale, setFontScale] = useState(1);
   const [images, setImages] = useState<string[]>([]);
   const [webOn, setWebOn] = useState(false);
   const [platforms, setPlatforms] = useState<AiPlatform[]>([]);
@@ -101,7 +137,16 @@ export function CompanionWindow() {
     void window.bsub.getSettings?.().then((result) => {
       if (alive && result?.ok) {
         applyAppearance(result.data.settings.general);
+        setFontScale(result.data.settings.general.sidebarFontScale || 1);
         setPages(result.data.settings.general.sidebarPages || []);
+        setShortcuts(result.data.settings.general.startShortcuts || []);
+        setCustomEngine((current) => {
+          if (current) return current;
+          return result.data.settings.general.searchEngineCustom || '';
+        });
+        if (!localStorage.getItem('companion-engine') && isSearchEngineId(result.data.settings.general.searchEngine)) {
+          setEngine(result.data.settings.general.searchEngine);
+        }
         setPlatforms(
           result.data.settings.ai.platforms.filter(
             (platform) =>
@@ -113,6 +158,9 @@ export function CompanionWindow() {
         );
         setDefaultModel(result.data.settings.ai.defaultModel || null);
       }
+    });
+    void window.bsub.listBookmarks?.().then((result) => {
+      if (alive && result?.ok) setBookmarks(result.data.slice(0, 8));
     });
     return () => { alive = false; };
   }, []);
@@ -307,8 +355,30 @@ export function CompanionWindow() {
     }
   };
 
+  const changeFontScale = (next: number) => {
+    const value = Math.min(1.3, Math.max(0.85, Math.round(next * 100) / 100));
+    setFontScale(value);
+    void window.bsub.getSettings().then((response) => {
+      if (!response.ok) return;
+      const settings = response.data.settings;
+      settings.general.sidebarFontScale = value;
+      void window.bsub.saveSettings(settings);
+    });
+  };
+
+  const startShortcuts = shortcuts
+    .filter((item) => !pages.some((page) => originOf(page.url) === originOf(item.url)))
+    .slice(0, 8);
+  const startBookmarks = bookmarks
+    .filter(
+      (item) =>
+        !pages.some((page) => originOf(page.url) === originOf(item.url)) &&
+        !startShortcuts.some((shortcut) => originOf(shortcut.url) === originOf(item.url))
+    )
+    .slice(0, 8);
+
   return (
-    <div className="companion">
+    <div className="companion" style={{ ['--companion-scale' as string]: String(fontScale) }}>
       <header className="companion-bar">
         <span className="companion-title">拾字 · 随身</span>
         <div className="companion-tabs">
@@ -317,6 +387,28 @@ export function CompanionWindow() {
           </button>
           <button className={tab === 'web' ? 'is-active' : ''} onClick={() => setTab('web')}>
             <Globe2 size={13} /> 网页
+          </button>
+        </div>
+        <div className="companion-font-controls">
+          <button
+            type="button"
+            className="companion-font-btn"
+            title={`缩小随身窗口字体（当前 ${Math.round(fontScale * 100)}%）`}
+            aria-label="缩小随身窗口字体"
+            disabled={fontScale <= 0.85}
+            onClick={() => changeFontScale(fontScale - 0.05)}
+          >
+            A−
+          </button>
+          <button
+            type="button"
+            className="companion-font-btn"
+            title={`放大随身窗口字体（当前 ${Math.round(fontScale * 100)}%）`}
+            aria-label="放大随身窗口字体"
+            disabled={fontScale >= 1.3}
+            onClick={() => changeFontScale(fontScale + 0.05)}
+          >
+            A+
           </button>
         </div>
         <button
@@ -586,12 +678,7 @@ export function CompanionWindow() {
               if (!raw) return;
               const isUrl =
                 /^https?:\/\//i.test(raw) || /^[\w-]+(\.[\w-]+)+([/?#].*)?$/.test(raw);
-              const bases = {
-                bili: 'https://search.bilibili.com/all?keyword=',
-                bing: 'https://cn.bing.com/search?q=',
-                baidu: 'https://www.baidu.com/s?wd='
-              } as const;
-              const target = isUrl ? raw : bases[engine] + encodeURIComponent(raw);
+              const target = isUrl ? raw : buildSearchUrl(engine, raw, customEngine);
               void window.bsub.companionOpenUrl?.(target);
             }}
           >
@@ -614,20 +701,16 @@ export function CompanionWindow() {
             >
               <House size={14} />
             </button>
-            <select
-              className="companion-engine"
-              value={engine}
-              title="搜索引擎"
-              onChange={(event) => {
-                const next = event.target.value as 'bili' | 'bing' | 'baidu';
-                setEngine(next);
-                localStorage.setItem('companion-engine', next);
-              }}
+            <button
+              type="button"
+              className="companion-engine-btn"
+              title="搜索引擎与搜索设置"
+              aria-expanded={webSettingsOpen}
+              onClick={() => setWebSettingsOpen((value) => !value)}
             >
-              <option value="bing">必应</option>
-              <option value="bili">B站</option>
-              <option value="baidu">百度</option>
-            </select>
+              <span>{SEARCH_ENGINES.find((item) => item.id === engine)?.label || '必应'}</span>
+              <Settings2 size={11} />
+            </button>
             <input
               value={address}
               onChange={(event) => setAddress(event.target.value)}
@@ -637,6 +720,53 @@ export function CompanionWindow() {
               <CornerDownLeft size={14} />
             </button>
           </form>
+          {webSettingsOpen && (
+            <div className="companion-web-settings">
+              <div className="companion-web-settings-head">
+                <strong>搜索设置</strong>
+                <button
+                  type="button"
+                  onClick={() => void window.bsub.openSettings?.()}
+                >
+                  打开主窗口设置
+                </button>
+              </div>
+              <label>
+                <span>搜索引擎</span>
+                <select
+                  value={engine}
+                  onChange={(event) => {
+                    const next = event.target.value as SearchEngineId;
+                    setEngine(next);
+                    localStorage.setItem('companion-engine', next);
+                  }}
+                >
+                  {SEARCH_ENGINES.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span>自定义搜索模板</span>
+                <input
+                  value={customEngine}
+                  placeholder="https://example.com/search?q={q}"
+                  spellCheck={false}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    setCustomEngine(next);
+                    localStorage.setItem('companion-custom-engine', next);
+                  }}
+                />
+              </label>
+              <div className="companion-web-settings-hint">
+                选择「自定义」时使用，模板必须包含 <code>{'{q}'}</code>；引擎列表与主窗口共用。
+              </div>
+            </div>
+          )}
+          {(webTitle || webLoading) && (
           <div className="companion-web-status">
             <span className="companion-web-title">{webLoading ? '加载中…' : webTitle}</span>
             <span className="companion-zoom">
@@ -649,25 +779,97 @@ export function CompanionWindow() {
               </button>
             </span>
           </div>
+          )}
           <div className="companion-start">
-            <div className="companion-start-title">起始页</div>
-            <div className="companion-start-grid">
-              {pages.map((page) => (
-                <button
-                  key={page.id}
-                  className="companion-page"
-                  title={page.url}
-                  onClick={() => {
-                    setAddress(page.url);
-                    void window.bsub.companionOpenPage?.(page.id);
-                  }}
-                >
-                  <span>{page.title || page.url}</span>
-                  <small>{page.url}</small>
-                </button>
-              ))}
+            <div className="companion-start-hero">
+              <span className="companion-start-mark">拾</span>
+              <div>
+                <div className="companion-start-title">随身浏览</div>
+                <div className="companion-start-sub">输入搜索或网址，也可以从下面直接打开</div>
+              </div>
             </div>
-            {pages.length ? null : <div className="companion-empty">还没有侧栏网页，去主窗口的侧栏添加。</div>}
+
+            {startShortcuts.length > 0 && (
+              <section className="companion-start-section">
+                <div className="companion-start-label">快捷方式</div>
+                <div className="companion-link-grid">
+                  {startShortcuts.map((item) => (
+                    <button
+                      key={item.id}
+                      className="companion-link"
+                      type="button"
+                      title={item.url}
+                      onClick={() => {
+                        setAddress(item.url);
+                        void window.bsub.companionOpenUrl?.(item.url);
+                      }}
+                    >
+                      <CompanionLinkIcon url={item.url} label={item.label} />
+                      <span className="companion-link-copy">
+                        <strong>{item.label}</strong>
+                        <small>{hostOf(item.url)}</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {pages.length > 0 && (
+              <section className="companion-start-section">
+                <div className="companion-start-label">侧栏网页</div>
+                <div className="companion-link-grid">
+                  {pages.slice(0, 8).map((page) => (
+                    <button
+                      key={page.id}
+                      className="companion-link"
+                      type="button"
+                      title={page.url}
+                      onClick={() => {
+                        setAddress(page.url);
+                        void window.bsub.companionOpenPage?.(page.id);
+                      }}
+                    >
+                      <CompanionLinkIcon url={page.url} label={page.title || page.url} />
+                      <span className="companion-link-copy">
+                        <strong>{page.title || hostOf(page.url)}</strong>
+                        <small>{hostOf(page.url)}</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {startBookmarks.length > 0 && (
+              <section className="companion-start-section">
+                <div className="companion-start-label">书签</div>
+                <div className="companion-link-grid">
+                  {startBookmarks.map((item) => (
+                    <button
+                      key={item.id}
+                      className="companion-link"
+                      type="button"
+                      title={item.url}
+                      onClick={() => {
+                        setAddress(item.url);
+                        void window.bsub.companionOpenUrl?.(item.url);
+                      }}
+                    >
+                      <CompanionLinkIcon url={item.url} label={item.title || item.url} />
+                      <span className="companion-link-copy">
+                        <strong>{item.title || hostOf(item.url)}</strong>
+                        <small>{hostOf(item.url)}</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {!startShortcuts.length && !pages.length && !startBookmarks.length && (
+              <div className="companion-empty">还没有快捷入口；在主窗口起始页添加快捷方式或书签。</div>
+            )}
           </div>
         </div>
       )}

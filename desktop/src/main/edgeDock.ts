@@ -16,8 +16,6 @@ export interface EdgeDockOptions {
   iconVisible?: () => boolean;
   loadIconPosition?: () => IconPosition | null;
   saveIconPosition?: (position: IconPosition) => void;
-  /** 返回桌宠主题时，收起图标显示为桌面宠物；返回 null 显示简洁图标。 */
-  petTheme?: () => string | null;
   /** 收起/展开时同步桌宠窗口的显隐。 */
   onDockChange?: (docked: boolean) => void;
   /** 点击图标时执行（默认恢复主窗口）；用于打开随身窗口。 */
@@ -75,7 +73,7 @@ export class EdgeDock {
   private clickTimer: NodeJS.Timeout | null = null;
   private readonly onShow = () => {
     this.docked = false;
-    this.offsets = { x: 0, y: 0 };
+    this.offsets = this.idleOffsets();
     if (this.iconVisible()) void this.ensureIcon();
   };
 
@@ -109,6 +107,24 @@ export class EdgeDock {
         y: area.y + Math.round(area.height / 2 - ICON_SIZE / 2)
       };
     }
+    // 启动时就吸附到最近的边缘，并按住设置决定是否半隐藏；不要等第一次拖拽/收窗才生效。
+    const display = screen.getDisplayMatching({
+      x: this.iconPos.x,
+      y: this.iconPos.y,
+      width: ICON_SIZE,
+      height: ICON_SIZE
+    });
+    const placement = snapIcon(
+      this.iconPos.x,
+      this.iconPos.y,
+      display.workArea,
+      ICON_SIZE,
+      30,
+      this.options.iconPeek?.() !== false
+    );
+    this.iconPos = { x: placement.x, y: placement.y };
+    this.iconEdge = placement.edge;
+    this.offsets = { x: placement.offsetX, y: placement.offsetY };
     // 图标常驻：主窗口开着也在，点击可把主窗口收起。
     if (this.iconVisible()) void this.ensureIcon();
   }
@@ -237,21 +253,26 @@ export class EdgeDock {
     }, 16);
   }
 
+  private idleOffsets(): IconPosition {
+    if (!this.iconEdge || this.options.iconPeek?.() === false) return { x: 0, y: 0 };
+    return edgeOffsets(this.iconEdge);
+  }
+
   private readonly handleHover = (event: Electron.IpcMainEvent): void => {
-    if (!this.fromIcon(event) || !this.docked || this.dragTimer) return;
+    if (!this.fromIcon(event) || this.dragTimer) return;
+    // 不论主窗口是否收起，贴边半隐藏的图标都要在 hover 时回到屏内。
     this.offsets = { x: 0, y: 0 };
     this.sendOffset();
-    this.showPreview();
+    if (this.docked) this.showPreview();
   };
 
   private readonly handleLeave = (event: Electron.IpcMainEvent): void => {
-    if (!this.fromIcon(event) || !this.docked) return;
+    if (!this.fromIcon(event)) return;
     setTimeout(() => {
-      if (this.docked && !this.dragTimer) {
-        this.closePreview();
-        this.offsets = edgeOffsets(this.iconEdge);
-        this.sendOffset();
-      }
+      if (this.dragTimer) return;
+      if (this.docked) this.closePreview();
+      this.offsets = this.idleOffsets();
+      this.sendOffset();
     }, 180);
   };
 
@@ -464,7 +485,7 @@ export class EdgeDock {
     win.focus();
     this.fadeWindow(0, 1, 170, () => undefined);
     this.options.onDockChange?.(false);
-    this.offsets = { x: 0, y: 0 };
+    this.offsets = this.idleOffsets();
     if (this.iconVisible()) void this.ensureIcon();
   }
 
@@ -475,27 +496,16 @@ export class EdgeDock {
   }
 
   private iconHtml(): string {
-    const theme = this.options.petTheme?.() || '';
-    const face = theme
-      ? `<div class="face t-${theme}"><i class="eye l"></i><i class="eye r"></i><i class="mouth"></i></div>`
-      : '拾';
+    const face = '拾';
     const html = `<!doctype html><meta charset="utf-8"><style>
       html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none}
       #s{width:${ICON_SIZE}px;height:${ICON_SIZE}px;display:grid;place-items:center;
         transform:translate(var(--ox,0px),var(--oy,0px))}
       #b{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
-        background:linear-gradient(145deg,#5b8cff,#3568e8);color:#fff;
+        background:linear-gradient(145deg,#2f7f97,#22637a);color:#fff;
         font:700 17px/1 'Microsoft YaHei',sans-serif;
         box-shadow:0 4px 12px rgba(0,0,0,.22);transition:transform .12s ease}
       #b:hover{transform:scale(1.08)}
-      .face{width:28px;height:28px;border-radius:50%;background:var(--face,#ffb7c5);position:relative;
-        box-shadow:inset 0 -3px rgba(0,0,0,.08)}
-      .eye{position:absolute;top:10px;width:4px;height:5px;border-radius:50%;background:#3a2430;transition:height .12s ease}
-      .eye.l{left:7px}.eye.r{right:7px}
-      .mouth{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:7px;height:4px;
-        border-bottom:1.6px solid #3a2430;border-radius:0 0 7px 7px}
-      .t-sakura{--face:#ffb7c5}.t-mint{--face:#9fe3c8}.t-sunset{--face:#ffb27a}
-      .t-midnight{--face:#8a9cff}.t-graphite{--face:#9aa0b0}
       </style><div id="s"><div id="b">${face}</div></div>
       <script>
         const { ipcRenderer } = require('electron');
