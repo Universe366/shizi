@@ -127,7 +127,7 @@ PowerShell：
 
 ## 相关文档
 
-- 插件与桌面差异：EXTENSION-PARITY.md
+- 插件与桌面差异：archive/EXTENSION-PARITY-0.162.md（历史）
 - 桥协议：../desktop/docs/BRIDGE.md
 - 发布流程：MAINTAINERS.md
 - 数据模型：DATA-MODEL.md

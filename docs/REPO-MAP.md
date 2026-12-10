@@ -74,9 +74,9 @@ shizi-extension/
 | 插件和桌面怎么通信 / 怎么对齐 | `desktop/docs/BRIDGE.md`、`docs/EXTENSION-DESKTOP-ALIGNMENT.md` |
 | 写应用插件 / 装浏览器扩展 | `desktop/docs/PLUGINS.md` |
 | 让外部 Agent 操作拾字 | `desktop/docs/AGENT-API.md` |
-| 插件与桌面目前还有哪些差异 | `docs/EXTENSION-PARITY.md`（最后核对 0.162.57，0.221 后未复核） |
+| 插件与桌面目前还有哪些差异 | `docs/archive/EXTENSION-PARITY-0.162.md`（历史，仅追溯） |
 | 出故障先看哪里 | `docs/TROUBLESHOOTING.md` |
-| 插件重构历史计划 | `docs/EXTENSION-REFACTOR-PLAN.md`（0.162 时代，仅追溯） |
+| 插件重构历史计划 | `docs/archive/EXTENSION-REFACTOR-PLAN-0.162.md`（仅追溯） |
 | 发布/更新/安装器 | `docs/MAINTAINERS.md` |
 | 代码质量与重构建议 | `docs/QUALITY.md` |
 | 品牌与路径迁移历史 | `desktop/docs/archive/REBRAND.md` |

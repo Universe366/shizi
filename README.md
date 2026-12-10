@@ -29,7 +29,7 @@
 
 > 非官方项目，与哔哩哔哩无关联。自有代码 MIT；内置 FFmpeg core 按 GPL 分发，见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-当前版本：**桌面 0.222.4 / 插件 2.20.16**。
+当前版本：**桌面 0.222.5 / 插件 2.20.16**。
 
 ## 为什么做这个
 
@@ -45,8 +45,8 @@ B 站视频的字幕、音轨、评论和简介散在不同接口里，想整理
 ### 桌面端（推荐）
 
 1. 从 [Releases](https://github.com/Universe366/shizi/releases) 下载：
-   - 安装版 `shizi-setup-0.222.4.exe`
-   - 绿色版 `shizi-0.222.4-win-x64-green.zip`
+   - 安装版 `shizi-setup-0.222.5.exe`
+   - 绿色版 `shizi-0.222.5-win-x64-green.zip`
 2. 打开「设置 → AI 与模型」：选择平台、填写 Base URL、模型和 API Key，点「测试连接」。
 3. 打开 B 站视频，在侧栏抓字幕、总结、对话；没有字幕就点「转写」。
 
@@ -120,26 +120,24 @@ B 站视频的字幕、音轨、评论和简介散在不同接口里，想整理
 
 <table>
   <tr>
-    <td width="62%"><img src="docs/screenshots/desktop-sidebar.png" alt="桌面端侧栏" /></td>
+    <td width="62%"><img src="docs/screenshots/desktop-main.png" alt="桌面端主界面" /></td>
     <td width="38%"><img src="docs/screenshots/settings-page.png" alt="设置页" /></td>
   </tr>
   <tr>
-    <td align="center">桌面端侧栏：字幕、总结、对话与库</td>
-    <td align="center">设置页：分组与分区说明</td>
+    <td align="center">桌面端：侧栏字幕 / 总结 / 对话 + 内置浏览器</td>
+    <td align="center">设置页：14 个任务页，修改自动保存</td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/start-page.png" alt="起始页" /></td>
-    <td><img src="docs/screenshots/vertical-tabs.png" alt="垂直标签栏" /></td>
+    <td><img src="docs/screenshots/companion-window.png" alt="随身窗口" /></td>
   </tr>
   <tr>
-    <td align="center">起始页：快捷方式 / 热搜 / 天气</td>
-    <td align="center">垂直标签栏：分组、搜索、预览</td>
+    <td align="center">起始页：搜索优先，检索标签与书签</td>
+    <td align="center">随身窗口：网址、搜索、快捷入口</td>
   </tr>
 </table>
 
-插件在 B 站视频页的形态：
-
-<img src="docs/screenshots/embed-panel.png" alt="插件内嵌面板" width="100%" />
+插件侧边栏仍保持独立入口（字幕 / 总结 / 对话 / 库 / 设置），与桌面端共享总结 core 和迁移格式；插件面板不再重复贴旧版截图，安装方式见下方步骤。
 
 ## 插件与桌面端
 
@@ -187,7 +185,7 @@ node browser-smoke-test.js   # 需要本机 Edge/Chrome + 网络
 
 当前基线：
 
-- 桌面：199 个测试文件 / 1173 个用例（1 跳过）；冒烟 E2E 22/22；
+- 桌面：199 个测试文件 / 1088 个用例（1 跳过）；冒烟 E2E 20/20；
 - 插件：panel-test 478 项；真实浏览器冒烟 13 项；
 - 发布：tag 触发 GitHub Actions，构建安装版、绿色版与插件 zip。
 
@@ -227,9 +225,9 @@ shizi-extension/
 | 平台化子系统总图 | [desktop/docs/PLATFORM.md](desktop/docs/PLATFORM.md) |
 | 写应用插件 / 浏览器扩展 | [desktop/docs/PLUGINS.md](desktop/docs/PLUGINS.md) |
 | 开放给外部 Agent | [desktop/docs/AGENT-API.md](desktop/docs/AGENT-API.md) |
-| 插件与桌面差异 | [docs/EXTENSION-PARITY.md](docs/EXTENSION-PARITY.md) |
+| UI 系统 / 设置 IA / 侧栏与随身窗口 | [docs/UI-SYSTEM.md](docs/UI-SYSTEM.md) |
 | 插件与桌面架构 | [docs/EXTENSION-DESKTOP-ALIGNMENT.md](docs/EXTENSION-DESKTOP-ALIGNMENT.md) |
-| 插件重构计划 | [docs/EXTENSION-REFACTOR-PLAN.md](docs/EXTENSION-REFACTOR-PLAN.md) |
+| 旧插件差异 / 重构计划 | [docs/archive/](docs/archive/)（仅追溯） |
 | 发布 / 签名 / 更新 | [docs/MAINTAINERS.md](docs/MAINTAINERS.md) |
 | 质量基线与重构顺序 | [docs/QUALITY.md](docs/QUALITY.md) |
 | 遇到故障 / 更新失败 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) |
@@ -244,7 +242,7 @@ shizi-extension/
 
 ## 版本
 
-- 桌面端：**0.222.4**（2026-12-10）
+- 桌面端：**0.222.5**（2026-12-10）
 - 插件：**2.20.16**
 - 变更记录：[desktop/CHANGELOG.md](desktop/CHANGELOG.md)、[shizi-extension/CHANGELOG.md](shizi-extension/CHANGELOG.md)
 
