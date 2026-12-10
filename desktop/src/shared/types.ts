@@ -1321,6 +1321,8 @@ export interface AppSettings {
     subtitleCacheDays: number;
     fontScale: number;
     sidebarWidth: number;
+    /** 侧栏内容字号倍率（只影响侧栏，不影响主界面） */
+    sidebarFontScale: number;
     sidebarPosition: 'left' | 'right';
     /** 标签栏放左侧（纵向） */
     verticalTabs: boolean;

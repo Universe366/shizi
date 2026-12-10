@@ -147,6 +147,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     subtitleCacheDays: 30,
     fontScale: 1,
     sidebarWidth: 300,
+    sidebarFontScale: 1,
     sidebarPosition: 'left',
     verticalTabs: true,
     verticalTabsWidth: 180,
@@ -540,6 +541,13 @@ function normalize(input: unknown): AppSettings {
       const sidebarWidth = Number(raw.general.sidebarWidth);
       if (Number.isFinite(sidebarWidth)) {
         base.general.sidebarWidth = Math.min(2000, Math.max(240, Math.round(sidebarWidth)));
+      }
+      const sidebarFontScale = Number(raw.general.sidebarFontScale);
+      if (Number.isFinite(sidebarFontScale)) {
+        base.general.sidebarFontScale = Math.min(
+          1.3,
+          Math.max(0.85, Math.round(sidebarFontScale * 100) / 100)
+        );
       }
       base.general.sidebarPosition = raw.general.sidebarPosition === 'right' ? 'right' : 'left';
       base.general.sidebarCollapsed = raw.general.sidebarCollapsed === true;

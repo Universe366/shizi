@@ -1719,3 +1719,211 @@ body {
   background: var(--surface);
   color: var(--text);
 }
+
+/* 功能设置弹窗：头/脚固定，中间滚动；小窗口也能看到完成按钮 */
+.settings-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: min(86vh, 720px);
+  overflow: hidden;
+}
+
+.settings-dialog-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+
+.settings-dialog-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+/* 侧栏：只缩放侧栏字号，不牵动主界面；顶部更紧凑，把空间让给内容 */
+.sidebar {
+  --sidebar-scale: 1;
+  --fs-xs: calc(12px * var(--fs-scale) * var(--sidebar-scale));
+  --fs-sm: calc(13px * var(--fs-scale) * var(--sidebar-scale));
+  --fs-base: calc(14px * var(--fs-scale) * var(--sidebar-scale));
+  --fs-md: calc(15px * var(--fs-scale) * var(--sidebar-scale));
+  --fs-lg: calc(18px * var(--fs-scale) * var(--sidebar-scale));
+  --fs-xl: calc(24px * var(--fs-scale) * var(--sidebar-scale));
+}
+
+.sidebar .brand {
+  gap: 7px;
+  padding: 2px 8px 3px 9px;
+}
+
+.sidebar .brand-mark {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+}
+
+.sidebar .side-nav {
+  padding: 2px 8px 4px;
+}
+
+.sidebar .side-content {
+  padding: 4px 10px 8px;
+}
+
+.sidebar .side-footer {
+  padding: 5px 10px;
+}
+
+.sidebar-type-controls {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex: none;
+}
+
+.sidebar-type-btn {
+  width: 19px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--faint);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sidebar-type-btn:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.sidebar-type-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* 深色底：暖炭灰，减少蓝灰偏色和大面积青色氛围光 */
+@media (prefers-color-scheme: dark) {
+  .app-shell {
+    background:
+      radial-gradient(900px 500px at 0% -10%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%),
+      radial-gradient(700px 420px at 100% 0%, color-mix(in srgb, var(--brand) 4%, transparent), transparent 55%),
+      var(--bg);
+  }
+
+  .settings-page {
+    background:
+      radial-gradient(1000px 600px at 0% 0%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 62%),
+      var(--bg);
+  }
+}
+
+/* 侧栏底栏退出布局流：默认不占内容高度，悬停/聚焦时浮出 */
+.sidebar .side-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  height: 24px;
+  padding: 2px 10px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  opacity: 0;
+  transform: translateY(3px);
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.sidebar:hover .side-footer,
+.sidebar:focus-within .side-footer {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.sidebar .side-content {
+  padding-bottom: 8px;
+}
+
+/* 侧栏主标签与侧栏网页合并成一行：内容不再被第二行导航往下挤 */
+.sidebar .side-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 8px 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.sidebar .side-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.sidebar .side-nav-item {
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 8px;
+}
+
+.sidebar .side-nav-page,
+.sidebar .side-nav-add {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+}
+
+.sidebar .side-nav {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+}
+
+.sidebar.is-collapsed .side-nav {
+  -webkit-mask-image: none;
+  mask-image: none;
+  overflow-x: visible;
+}
+
+/* 侧栏最多占 42% 视口：小窗口先保网页/内容，大窗口仍可拖宽 */
+.sidebar {
+  max-width: min(2000px, 42vw);
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    max-width: 46vw;
+  }
+
+  .settings-page-head {
+    padding: 12px 14px;
+  }
+
+  .settings-page-body {
+    padding: 8px 8px 0;
+    gap: 6px;
+  }
+
+  .settings-nav {
+    flex: 0 0 136px;
+  }
+
+  .settings-nav-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .settings-dialog {
+    width: calc(100vw - 20px);
+    max-height: calc(100vh - 20px);
+  }
+}

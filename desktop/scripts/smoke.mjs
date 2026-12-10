@@ -777,7 +777,7 @@ try {
       throw new Error(`设置搜索过滤没有生效：${search.visible}/${search.all}`);
     }
 
-    // 改一个字段 → 未保存 → Ctrl+S 保存
+    // 改一个字段 → 自动保存（不再需要 Ctrl+S）
     const saved = JSON.parse(
       await evaluate(
         ws,
@@ -796,8 +796,7 @@ try {
           input.dispatchEvent(new Event('input', { bubbles: true }));
           await new Promise((r) => setTimeout(r, 250));
           const dirty = Boolean(document.querySelector('.settings-toolbar-hint.is-dirty'));
-          window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true }));
-          await new Promise((r) => setTimeout(r, 700));
+          await new Promise((r) => setTimeout(r, 1200));
           const snapshot = await window.bsub.getSettings();
           return JSON.stringify({
             dirty,
@@ -809,8 +808,8 @@ try {
     );
     if (!saved.dirty) throw new Error('修改后没有出现未保存状态');
     if (saved.city !== 'https://example.com')
-      throw new Error(`Ctrl+S 没有保存：${saved.city}`);
-    if (!saved.hint.includes('已保存')) throw new Error(`保存后状态没更新：${saved.hint}`);
+      throw new Error(`自动保存没有落盘：${saved.city}`);
+    if (!saved.hint.includes('已自动保存')) throw new Error(`保存后状态没更新：${saved.hint}`);
 
     await evaluate(
       ws,

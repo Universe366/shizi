@@ -50,6 +50,8 @@ export function Sidebar({
   tabCount,
   fontScale = 1,
   sidebarWidth = 300,
+  sidebarFontScale = 1,
+  onFontScaleChange,
   onWidthChange,
   onWidthCommit,
   collapsed = false,
@@ -70,6 +72,8 @@ export function Sidebar({
   tabCount: number;
   fontScale?: number;
   sidebarWidth?: number;
+  sidebarFontScale?: number;
+  onFontScaleChange?: (scale: number) => void;
   onWidthChange?: (width: number) => void;
   onWidthCommit?: (width: number) => void;
   collapsed?: boolean;
@@ -291,6 +295,68 @@ export function Sidebar({
     void window.bsub.saveSidebarPages(next);
   };
 
+  const renderPageButton = (page: SidebarPage) => {
+    const id = `web:${page.id}` as Section;
+    return (
+      <button
+        key={page.id}
+        className={`side-nav-item side-nav-page${section === id ? ' is-active' : ''}${
+          dragPageId === page.id ? ' is-dragging' : ''
+        }${
+          dropPage?.id === page.id
+            ? dropPage.after
+              ? ' is-drop-after'
+              : ' is-drop-before'
+            : ''
+        }`}
+        title={`${page.title}\n${page.url}\n点击打开；再次点击重新加载；拖动可排序`}
+        aria-label={page.title}
+        draggable={pages.length > 1}
+        onDragStart={(event) => {
+          setDragPageId(page.id);
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData('text/plain', page.id);
+          event.dataTransfer.setData('application/x-shizi-sidebar-page', page.id);
+        }}
+        onDragOver={(event) => {
+          if (!dragPageId || dragPageId === page.id) return;
+          event.preventDefault();
+          const rect = event.currentTarget.getBoundingClientRect();
+          const after = collapsed
+            ? event.clientY > rect.top + rect.height / 2
+            : event.clientX > rect.left + rect.width / 2;
+          setDropPage({ id: page.id, after });
+        }}
+        onDragLeave={() => {
+          setDropPage((current) => (current?.id === page.id ? null : current));
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const from =
+            dragPageId || event.dataTransfer.getData('application/x-shizi-sidebar-page');
+          const after = dropPage?.id === page.id ? dropPage.after : true;
+          setDropPage(null);
+          setDragPageId(null);
+          if (from) movePage(from, page.id, after);
+        }}
+        onDragEnd={() => {
+          setDragPageId(null);
+          setDropPage(null);
+        }}
+        onClick={() => {
+          if (section === id && !collapsed) {
+            window.bsub.sidebarWebReload();
+            return;
+          }
+          if (collapsed) onToggleCollapse?.(false);
+          onSelect(id);
+        }}
+      >
+        <SidebarPageIcon page={page} />
+      </button>
+    );
+  };
   const navEntries = [
     ...items.map(({ id, label, icon: Icon, hint }) => ({
       id: id as Section,
@@ -323,7 +389,10 @@ export function Sidebar({
   return (
     <aside
       className={`sidebar${collapsed ? ' is-collapsed' : ''}`}
-      style={{ width: collapsed ? 48 : sidebarWidth }}
+      style={{
+        width: collapsed ? 48 : sidebarWidth,
+        ['--sidebar-scale' as string]: String(sidebarFontScale)
+      }}
     >
       <div
         className="brand"
@@ -337,6 +406,28 @@ export function Sidebar({
           </div>
           {pageHost && <div className="brand-context">{pageHost}</div>}
         </div>
+        {!collapsed && (
+          <div className="sidebar-type-controls" onMouseDown={(event) => event.stopPropagation()}>
+            <button
+              className="sidebar-type-btn"
+              title={`缩小侧栏字体（当前 ${Math.round(sidebarFontScale * 100)}%）`}
+              aria-label="缩小侧栏字体"
+              disabled={sidebarFontScale <= 0.85}
+              onClick={() => onFontScaleChange?.(Math.max(0.85, sidebarFontScale - 0.05))}
+            >
+              A−
+            </button>
+            <button
+              className="sidebar-type-btn"
+              title={`放大侧栏字体（当前 ${Math.round(sidebarFontScale * 100)}%）`}
+              aria-label="放大侧栏字体"
+              disabled={sidebarFontScale >= 1.3}
+              onClick={() => onFontScaleChange?.(Math.min(1.3, sidebarFontScale + 0.05))}
+            >
+              A+
+            </button>
+          </div>
+        )}
         <button
           className="sidebar-collapse"
           title={collapsed ? '展开侧栏' : '折叠侧栏'}
@@ -347,7 +438,14 @@ export function Sidebar({
         </button>
       </div>
 
-      <nav className="side-nav">
+      <nav
+        className="side-nav"
+        onWheel={(event) => {
+          if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+            event.currentTarget.scrollLeft += event.deltaY;
+          }
+        }}
+      >
         {shownNav.map((entry) => (
           <button
             key={entry.id}
@@ -359,80 +457,8 @@ export function Sidebar({
             <span>{entry.label}</span>
           </button>
         ))}
-      </nav>
-
-      {(pages.length > 0 || !collapsed) && (
-        <nav
-          className={`side-nav side-nav-web${collapsed ? ' is-collapsed' : ''}`}
-          onWheel={(event) => {
-            if (collapsed) return;
-            if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
-              event.currentTarget.scrollLeft += event.deltaY;
-            }
-          }}
-        >
-          {pages.map((page) => {
-            const id = `web:${page.id}` as Section;
-            return (
-              <button
-                key={page.id}
-                className={`side-nav-item${section === id ? ' is-active' : ''}${
-                  dragPageId === page.id ? ' is-dragging' : ''
-                }${
-                  dropPage?.id === page.id
-                    ? dropPage.after
-                      ? ' is-drop-after'
-                      : ' is-drop-before'
-                    : ''
-                }`}
-                title={`${page.title}\n${page.url}\n点击打开；再次点击重新加载；拖动可排序`}
-                aria-label={page.title}
-                draggable={pages.length > 1}
-                onDragStart={(event) => {
-                  setDragPageId(page.id);
-                  event.dataTransfer.effectAllowed = 'move';
-                  event.dataTransfer.setData('text/plain', page.id);
-                  event.dataTransfer.setData('application/x-shizi-sidebar-page', page.id);
-                }}
-                onDragOver={(event) => {
-                  if (!dragPageId || dragPageId === page.id) return;
-                  event.preventDefault();
-                  const rect = event.currentTarget.getBoundingClientRect();
-                  const after = collapsed
-                    ? event.clientY > rect.top + rect.height / 2
-                    : event.clientX > rect.left + rect.width / 2;
-                  setDropPage({ id: page.id, after });
-                }}
-                onDragLeave={() => {
-                  setDropPage((current) => (current?.id === page.id ? null : current));
-                }}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  const from =
-                    dragPageId || event.dataTransfer.getData('application/x-shizi-sidebar-page');
-                  const after = dropPage?.id === page.id ? dropPage.after : true;
-                  setDropPage(null);
-                  setDragPageId(null);
-                  if (from) movePage(from, page.id, after);
-                }}
-                onDragEnd={() => {
-                  setDragPageId(null);
-                  setDropPage(null);
-                }}
-                onClick={() => {
-                  if (section === id && !collapsed) {
-                    window.bsub.sidebarWebReload();
-                    return;
-                  }
-                  if (collapsed) onToggleCollapse?.(false);
-                  onSelect(id);
-                }}
-              >
-                <SidebarPageIcon page={page} />
-              </button>
-            );
-          })}
+        {pages.map(renderPageButton)}
+        {!collapsed && (
           <button
             className="side-nav-item side-nav-add"
             title="添加侧栏网页"
@@ -441,8 +467,8 @@ export function Sidebar({
           >
             <Plus size={14} />
           </button>
-        </nav>
-      )}
+        )}
+      </nav>
 
       {!collapsed && (
         <div

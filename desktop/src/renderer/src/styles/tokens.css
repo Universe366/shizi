@@ -121,15 +121,15 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e1012;
-    --surface: #16191c;
-    --surface-2: #1d2124;
-    --surface-3: #262b2f;
-    --border: #272c30;
-    --border-strong: #363c42;
-    --text: #edeff0;
-    --muted: #a4acb1;
-    --faint: #7b848a;
+    --bg: #12110f;
+    --surface: #1a1816;
+    --surface-2: #23201d;
+    --surface-3: #2d2925;
+    --border: #332f2a;
+    --border-strong: #464039;
+    --text: #f0ece6;
+    --muted: #b4aca2;
+    --faint: #857d73;
 
     --brand: #f07ea5;
     --brand-soft: #351b26;

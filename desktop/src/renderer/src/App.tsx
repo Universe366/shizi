@@ -57,6 +57,7 @@ export default function App() {
   const [addressFocus, setAddressFocus] = useState(0);
   const [fontScale, setFontScale] = useState(1);
   const [sidebarWidth, setSidebarWidth] = useState(300);
+  const [sidebarFontScale, setSidebarFontScale] = useState(1);
   const [sidebarPosition, setSidebarPosition] = useState<'left' | 'right'>('left');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarPages, setSidebarPages] = useState<SidebarPage[]>([]);
@@ -224,6 +225,7 @@ export default function App() {
     settings: {
       general: {
         sidebarWidth: number;
+        sidebarFontScale?: number;
         sidebarPosition: 'left' | 'right';
         sidebarCollapsed: boolean;
         sidebarPages?: SidebarPage[];
@@ -236,6 +238,7 @@ export default function App() {
     };
   }) => {
     setSidebarWidth(snapshot.settings.general.sidebarWidth);
+    setSidebarFontScale(snapshot.settings.general.sidebarFontScale || 1);
     setSidebarPosition(snapshot.settings.general.sidebarPosition);
     setSidebarCollapsed(snapshot.settings.general.sidebarCollapsed);
     setSidebarPages(snapshot.settings.general.sidebarPages || []);
@@ -559,6 +562,7 @@ export default function App() {
     void window.bsub.getSettings().then((response) => {
       if (response.ok) {
         setFontScale(response.data.settings.general.fontScale || 1);
+        setSidebarFontScale(response.data.settings.general.sidebarFontScale || 1);
         setShortcutOverrides(response.data.settings.general.shortcuts || {});
         setHomeUrl(response.data.settings.general.homeUrl || '');
         applyAppearance(response.data.settings.general);
@@ -568,6 +572,7 @@ export default function App() {
     });
     return window.bsub.onSettingsChanged((snapshot) => {
       setFontScale(snapshot.settings.general.fontScale || 1);
+      setSidebarFontScale(snapshot.settings.general.sidebarFontScale || 1);
       setShortcutOverrides(snapshot.settings.general.shortcuts || {});
       setHomeUrl(snapshot.settings.general.homeUrl || '');
       applyAppearance(snapshot.settings.general);
@@ -1075,6 +1080,11 @@ export default function App() {
           tabCount={tabs.length}
           fontScale={fontScale}
           sidebarWidth={sidebarWidth}
+          sidebarFontScale={sidebarFontScale}
+          onFontScaleChange={(next) => {
+            setSidebarFontScale(next);
+            void persistGeneral({ sidebarFontScale: next });
+          }}
           onWidthChange={setSidebarWidth}
           onWidthCommit={commitSidebarWidth}
           collapsed={sidebarCollapsed}

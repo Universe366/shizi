@@ -33,7 +33,7 @@ import { TtsSection } from './settings/TtsSection';
 import { VoiceInputSection } from './settings/VoiceInputSection';
 import { UsageSection } from './settings/UsageSection';
 import { UpdateSection } from './settings/UpdateSection';
-import { Loader2, Save, Search } from 'lucide-react';
+import { Loader2, Search } from 'lucide-react';
 import { settingsGroup } from './settings/registry';
 import type {
   AiPlatform,
@@ -120,6 +120,8 @@ export function SettingsPanel({
   const [modelCache, setModelCache] = useState<Record<string, string[]>>({});
   const [platformBusy, setPlatformBusy] = useState('');
   const [dirty, setDirty] = useState(false);
+  const draftRef = useRef<AppSettings | null>(null);
+  const saveBlockedRef = useRef(false);
   const [sitePermissions, setSitePermissions] = useState<
     Array<{ origin: string; permission: string; decision: 'allow' | 'deny' }>
   >([]);
@@ -930,29 +932,47 @@ export function SettingsPanel({
     });
   };
 
-  const save = async () => {
-    if (!draft) return;
+  useEffect(() => {
+    draftRef.current = draft;
+    saveBlockedRef.current = false;
+  }, [draft]);
+
+  const save = async (snapshot: AppSettings | null = draft): Promise<boolean> => {
+    if (!snapshot) return false;
+    saveBlockedRef.current = false;
     setSaving(true);
     setMessage('');
     setError('');
     try {
-      const response = await window.bsub.saveSettings(draft);
+      const response = await window.bsub.saveSettings(snapshot);
       if (response.ok) {
-        setDraft(response.data.settings);
-        savedJsonRef.current = JSON.stringify(response.data.settings);
-        setDirty(false);
+        const savedJson = JSON.stringify(response.data.settings);
+        savedJsonRef.current = savedJson;
         setDataDir(response.data.dataDir);
-        setMessage('已保存');
+        setMessage('已自动保存');
+        setDirty(draftRef.current ? JSON.stringify(draftRef.current) !== savedJson : false);
         const status = await window.bsub.getBridgeStatus();
         if (status.ok) setBridge(status.data);
-      } else {
-        setError(response.error);
+        return true;
       }
+      saveBlockedRef.current = true;
+      setError(response.error);
+      return false;
     } finally {
       setSaving(false);
       window.setTimeout(() => setMessage(''), 3000);
     }
   };
+
+  const saveRef = useRef(save);
+  saveRef.current = save;
+
+  // 设置页不要求用户每次点保存：停顿约 0.6 秒后自动落盘；Ctrl+S 仍可立即保存。
+  useEffect(() => {
+    if (!draft || !dirty || saving || saveBlockedRef.current) return;
+    const timer = window.setTimeout(() => void saveRef.current(draft), 600);
+    return () => window.clearTimeout(timer);
+  }, [draft, dirty, saving]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -1302,16 +1322,8 @@ export function SettingsPanel({
 
           <div className="settings-toolbar-end">
             <span className={`settings-toolbar-hint${dirty ? ' is-dirty' : ''}`}>
-              {dirty ? '有未保存的修改' : '所有修改已保存'}
+              {saving ? '自动保存中…' : dirty ? '修改会自动保存' : '已自动保存'}
             </span>
-            <button
-              className="mini-btn primary"
-              disabled={saving || !dirty}
-              title="保存设置（Ctrl+S）"
-              onClick={() => void save()}
-            >
-              {saving ? <Loader2 size={12} className="spin" /> : <Save size={12} />} 保存
-            </button>
           </div>
         </div>
 
